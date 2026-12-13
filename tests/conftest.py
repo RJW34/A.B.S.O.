@@ -42,6 +42,9 @@ def isolate_abso_user_state(tmp_path, tmp_path_factory, monkeypatch):
     monkeypatch.setenv("USERPROFILE", str(fake_home))
     monkeypatch.setenv("HOME", str(fake_home))
     monkeypatch.delenv("ABSO_CONFIG", raising=False)
+    # Backup/restore tests construct every registered handler; keep the
+    # Melee Unlocked handler off the real C:\Games\MeleeUnlocked file.
+    monkeypatch.setenv("ABSO_MELEE_UNLOCKED_DIR", str(tmp_path / "MeleeUnlocked"))
 
     import abso.main as abso_main
 

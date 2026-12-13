@@ -40,6 +40,7 @@ from abso.profiles.profile_bases import (
     build_standard_handlers,
     merged_handler_settings,
 )
+from abso.settings.melee_unlocked_config import MeleeUnlockedConfigHandler
 from abso.settings.registry import WIN32_PRIORITY_GAMING_ONLINE
 
 if TYPE_CHECKING:
@@ -136,8 +137,15 @@ _KNOWN_HANDLER_NAMES: frozenset[str] = frozenset(
         "VbsOptInHandler",
         "DiagnosticsHandler",
         "ObsSettingsHandler",
+        "MeleeUnlockedConfigHandler",
     }
 )
+
+# Per-game config handlers that no base template carries. Naming one under
+# ``settings`` adds it to the profile's handler chain on top of the base.
+_YAML_OPT_IN_HANDLERS: dict[str, type[SettingsHandler]] = {
+    "MeleeUnlockedConfigHandler": MeleeUnlockedConfigHandler,
+}
 
 
 def _field_type_error(path: Path, field: str, expected: str) -> ValueError:
@@ -637,6 +645,15 @@ class YAMLProfileLoader:
         # Optional metadata property overrides
         for key, value in yaml_metadata.items():
             namespace[key] = property(lambda self, v=value: deepcopy(v))
+
+        opt_in = tuple(name for name in yaml_settings if name in _YAML_OPT_IN_HANDLERS)
+        if opt_in:
+            def get_handlers(self, _names=opt_in, _base=base_class):
+                handlers = _base.get_handlers(self)
+                present = {type(handler).__name__ for handler in handlers}
+                return handlers + [_YAML_OPT_IN_HANDLERS[name]() for name in _names if name not in present]
+
+            namespace["get_handlers"] = get_handlers
 
         # Derive a valid Python class name from the profile ID
         class_name = "YAMLProfile_" + data["profile_id"].replace("-", "_")

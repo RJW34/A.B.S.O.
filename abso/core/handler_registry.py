@@ -79,6 +79,7 @@ def _all_entries() -> list[HandlerEntry]:
     from abso.settings.hypervisor import HypervisorAuditHandler
     from abso.settings.interrupt_mode import InterruptModeHandler
     from abso.settings.marvel_rivals_config import MarvelRivalsConfigHandler
+    from abso.settings.melee_unlocked_config import MeleeUnlockedConfigHandler
     from abso.settings.memory import MemorySettingsHandler
     from abso.settings.mouse import MouseSettingsHandler
     from abso.settings.network import NetworkSettingsHandler
@@ -223,6 +224,14 @@ def _all_entries() -> list[HandlerEntry]:
         HandlerEntry(DolphinConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(FortniteConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(MarvelRivalsConfigHandler, audit=False, backup=True, native_game_config=True),
+        HandlerEntry(
+            MeleeUnlockedConfigHandler,
+            audit=False,
+            backup=True,
+            native_game_config=True,
+            notes="Only the fps line of port-settings.ini; apply and restore refuse while "
+            "the game runs because it rewrites the file on exit.",
+        ),
         HandlerEntry(OW2ConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(Rivals2ConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(NvidiaNotificationHandler, audit=False, backup=True),

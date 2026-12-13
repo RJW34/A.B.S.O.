@@ -1,0 +1,96 @@
+# computa user profile: Melee Unlocked uncapped (0xburn fork, C:\Games\MeleeUnlocked)
+# No-sync + HDR on the 300 Hz panel; the pair of melee-unlocked-gsync-hdr.yaml.
+# Written 2026-12-12.
+#
+# Same system settings as the G-SYNC HDR lane except frame pacing:
+# - port-settings.ini fps 0 (unlocked). MeleeUnlockedConfigHandler writes only
+#   that line, and only while melee_source.exe / melee_port.exe are closed.
+# - NVIDIA preset reflex_no_sync: driver V-SYNC off and G-SYNC off for the
+#   game. With the G-SYNC lane's driver V-SYNC on, Reflex would still hold
+#   275 fps and fps 0 would change nothing.
+# In-game VSync is left alone: the game forces it off when port-settings.ini
+# has no "vsyncchoice 1" line. Expected: about 1-1.5 ms less latency, tearing.
+# Global VRR mode stays as the G-SYNC lane sets it so switching between the two
+# does not touch other programs.
+#
+# Not removable from YAML: the reflex_shooter base also sets the Ultimate
+# Performance power plan (CPU minimum 100%, no core parking) and the
+# scheduler / MMCSS game priority. The built-in OW2 lane leaves those alone.
+
+profile_id: "melee-unlocked-uncapped-hdr"
+display_name: "Melee Unlocked - Uncapped HDR (tearing)"
+description: "Melee Unlocked at 300 Hz, frame rate unlocked with V-SYNC and G-SYNC off (tears), Reflex and HDR"
+optimization_target: "low_latency_high_fps"
+executable_hints:
+  - "melee_source.exe"
+  - "melee_port.exe"
+
+base: "reflex_shooter"
+
+metadata:
+  is_online_profile: true
+  is_sdr_only: false
+  graphics_api: dx12
+
+settings:
+  WindowsSettingsHandler:
+    hdr: true
+    advanced_color: true
+    auto_hdr: false
+    sdr_white_level_nits: 200
+    windowed_optimizations: true
+    vrr_optimize: true
+    max_refresh_rate: true
+  NvidiaSettingsHandler:
+    preset: "reflex_no_sync"
+    profile_name: "Melee Unlocked"
+    global_vrr_mode: "fullscreen_and_windowed"
+    max_frame_rate: "off"
+    auto_vrr_fps_cap: false
+  GraphicsSettingsHandler:
+    disable_global_fso: false
+    disable_mpo: false
+    disable_auto_color_management: true
+  RegistrySettingsHandler:
+    fullscreen_optimizations:
+      melee_source.exe: false
+      melee_port.exe: false
+  InterruptModeHandler:
+    enable_msi: false
+  NicDriverHandler:
+    nic_tuning: false
+  ColorProfileSettingsHandler:
+    icc_profile: "native"
+    digital_vibrance: 50
+  MeleeUnlockedConfigHandler:
+    fps: 0
+
+tray_category: "Fighting"
+tray_subtitle: "HDR No Sync | Uncapped | Tears"
+tray_group: "melee-unlocked"
+tray_group_name: "Melee Unlocked"
+tray_variant: "Uncapped HDR (tearing)"
+tray_rank: 110
+sync_mode: "off"
+
+in_game_settings:
+  - category: "Video (F1)"
+    setting: "Frame rate"
+    value: "Unlocked (written by computa: fps 0)"
+    reason: "No cap; frames go out as soon as they are ready, so the screen tears"
+  - category: "Video (F1)"
+    setting: "VSync"
+    value: "Off"
+    reason: "Any V-SYNC would cap at refresh and add a wait; the driver's is off in this lane too"
+  - category: "Video (F1)"
+    setting: "Display"
+    value: "Borderless fullscreen"
+    reason: "Same display mode as the G-SYNC lane, so switching lanes changes only frame pacing"
+  - category: "Video (F1)"
+    setting: "NVIDIA Reflex Low Latency"
+    value: "On + Boost (set manually in-game)"
+    reason: "Keeps the render queue short with no cap; needs Direct3D 12. computa does not write this setting."
+  - category: "Video (F1)"
+    setting: "HDR output"
+    value: "On"
+    reason: "Native HDR10 at 200 nits paper white; needs Windows HDR on"

@@ -1,0 +1,98 @@
+# computa user profile: Melee Unlocked (0xburn fork, C:\Games\MeleeUnlocked)
+# G-SYNC + HDR on the 300 Hz panel. Written 2026-11-27.
+#
+# Modeled on the built-in overwatch2-gsync-hdr lane (Reflex + G-SYNC + HDR on
+# the borderless/windowed VRR path). Every settings key below is one that lane
+# sets differently from the reflex_shooter base.
+#
+# The game paces itself: with "Frame rate: Match monitor" (fps -1) it detects
+# G-SYNC and holds 300 * (1 - 300/3600) = 275 fps through its Reflex limiter,
+# so no driver cap is set here. Game-side settings live in
+# C:\Games\MeleeUnlocked\port-settings.ini (fullscreen 1, reflex 2, hdroutput 1).
+# MeleeUnlockedConfigHandler writes only its fps line, and only while
+# melee_source.exe / melee_port.exe are closed (2026-12-12).
+#
+# Pair: melee-unlocked-uncapped-hdr.yaml (fps 0, driver V-SYNC and G-SYNC off,
+# tears). Both sit under one "Melee Unlocked" square in the tray.
+#
+# Not removable from YAML: the reflex_shooter base also sets the Ultimate
+# Performance power plan (CPU minimum 100%, no core parking) and the
+# scheduler / MMCSS game priority. The built-in OW2 lane leaves those alone.
+
+profile_id: "melee-unlocked-gsync-hdr"
+display_name: "Melee Unlocked - G-SYNC HDR"
+description: "Melee Unlocked at 300 Hz with G-SYNC, Reflex and HDR (borderless VRR path)"
+optimization_target: "low_latency_high_fps"
+executable_hints:
+  - "melee_source.exe"
+  - "melee_port.exe"
+
+base: "reflex_shooter"
+
+metadata:
+  is_online_profile: true
+  is_sdr_only: false
+  graphics_api: dx12
+
+settings:
+  WindowsSettingsHandler:
+    hdr: true
+    advanced_color: true
+    auto_hdr: false
+    sdr_white_level_nits: 200
+    windowed_optimizations: true
+    vrr_optimize: true
+    max_refresh_rate: true
+  NvidiaSettingsHandler:
+    preset: "reflex_gsync"
+    profile_name: "Melee Unlocked"
+    global_vrr_mode: "fullscreen_and_windowed"
+    max_frame_rate: "off"
+    auto_vrr_fps_cap: false
+  GraphicsSettingsHandler:
+    disable_global_fso: false
+    disable_mpo: false
+    disable_auto_color_management: true
+  RegistrySettingsHandler:
+    fullscreen_optimizations:
+      melee_source.exe: false
+      melee_port.exe: false
+  InterruptModeHandler:
+    enable_msi: false
+  NicDriverHandler:
+    nic_tuning: false
+  ColorProfileSettingsHandler:
+    icc_profile: "native"
+    digital_vibrance: 50
+  MeleeUnlockedConfigHandler:
+    fps: -1
+
+tray_category: "Fighting"
+tray_subtitle: "HDR G-SYNC | Reflex 275 fps | 300 Hz"
+tray_group: "melee-unlocked"
+tray_group_name: "Melee Unlocked"
+tray_variant: "G-SYNC HDR (275 fps)"
+tray_rank: 100
+sync_mode: "on"
+
+in_game_settings:
+  - category: "Video (F1)"
+    setting: "Frame rate"
+    value: "Match monitor (written by computa: fps -1)"
+    reason: "The game finds G-SYNC and holds 275 fps on a 300 Hz panel by itself"
+  - category: "Video (F1)"
+    setting: "VSync"
+    value: "Off"
+    reason: "The driver's V-SYNC is the G-SYNC backstop; in-game VSync adds a wait"
+  - category: "Video (F1)"
+    setting: "Display"
+    value: "Borderless fullscreen"
+    reason: "Windowed G-SYNC path; exclusive fullscreen is marked experimental"
+  - category: "Video (F1)"
+    setting: "NVIDIA Reflex Low Latency"
+    value: "On + Boost (set manually in-game)"
+    reason: "Reflex's limiter paces the frames; needs Direct3D 12. computa does not write this setting."
+  - category: "Video (F1)"
+    setting: "HDR output"
+    value: "On"
+    reason: "Native HDR10 at 200 nits paper white; needs Windows HDR on"

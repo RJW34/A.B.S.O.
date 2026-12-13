@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from abso.profiles.yaml_loader import YAMLProfileLoader
@@ -237,3 +239,52 @@ metadata:
 
     with pytest.raises(ValueError, match=message):
         YAMLProfileLoader().load_file(profile_path)
+
+
+_EXAMPLE_PROFILES = Path(__file__).resolve().parents[1] / "docs" / "examples" / "user-profiles"
+
+
+def test_yaml_opt_in_handler_joins_the_base_chain_once(tmp_path):
+    profile_path = tmp_path / "melee.yaml"
+    profile_path.write_text(
+        """
+profile_id: melee-test
+display_name: Melee Test
+description: Test profile
+optimization_target: stable_online
+executable_hints:
+  - melee_source.exe
+settings:
+  MeleeUnlockedConfigHandler:
+    fps: 0
+""".lstrip(),
+        encoding="utf-8",
+    )
+
+    _profile_id, entry = YAMLProfileLoader().load_file(profile_path)
+    profile = entry.profile_class()
+    names = [handler.__class__.__name__ for handler in profile.get_handlers()]
+
+    assert names.count("MeleeUnlockedConfigHandler") == 1
+    assert names[-1] == "MeleeUnlockedConfigHandler"
+    assert profile.get_settings("MeleeUnlockedConfigHandler") == {"fps": 0}
+    assert profile.application_scope == "system_plus_native_config"
+
+
+@pytest.mark.parametrize(
+    ("file_name", "fps", "preset", "sync_mode"),
+    [
+        ("melee-unlocked-gsync-hdr.yaml", -1, "reflex_gsync", "on"),
+        ("melee-unlocked-uncapped-hdr.yaml", 0, "reflex_no_sync", "off"),
+    ],
+)
+def test_melee_unlocked_example_profiles_load(file_name, fps, preset, sync_mode):
+    profile_id, entry = YAMLProfileLoader().load_file(_EXAMPLE_PROFILES / file_name)
+    profile = entry.profile_class()
+
+    assert profile_id == file_name.removesuffix(".yaml")
+    assert profile.get_settings("MeleeUnlockedConfigHandler") == {"fps": fps}
+    assert profile.get_settings("NvidiaSettingsHandler")["preset"] == preset
+    assert entry.sync_mode == sync_mode
+    assert entry.tray_group == "melee-unlocked"
+    assert "DolphinConfigHandler" not in {h.__class__.__name__ for h in profile.get_handlers()}

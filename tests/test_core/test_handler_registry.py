@@ -78,7 +78,8 @@ def test_native_game_config_scope_is_explicit_and_keeps_complete_backups():
     """Profile-switch preservation must not accidentally include system handlers."""
     expected = {
         "Diablo4ConfigHandler", "DolphinConfigHandler", "FortniteConfigHandler",
-        "MarvelRivalsConfigHandler", "OW2ConfigHandler", "Rivals2ConfigHandler",
+        "MarvelRivalsConfigHandler", "MeleeUnlockedConfigHandler", "OW2ConfigHandler",
+        "Rivals2ConfigHandler",
     }
     assert get_native_game_config_handler_names() == expected
     for entry in _all_entries():
