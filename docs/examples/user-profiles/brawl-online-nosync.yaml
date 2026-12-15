@@ -1,0 +1,118 @@
+# computa user profile: Brawl Online (Project+ netplay) no-sync
+# The launcher is C:\Program Files\Brawl Online\Brawl Online.exe; it installs its
+# own Dolphin under %APPDATA%\Brawl Online\netplay (Dolphin.exe, 5.0-12188,
+# mainline-derived: it has RushFramePresentation and ShaderCompilationMode and
+# none of the Ishiiruka-only keys). Written 2026-12-15.
+#
+# Lowest-latency lane: driver V-SYNC and VRR off, Dolphin VSync off, tearing
+# accepted. Pair: brawl-online-gsync.yaml (tear-free). Both sit under one
+# "Brawl Online" square in the tray.
+#
+# BrawlOnlineConfigHandler writes only the keys named below to
+# %APPDATA%\Brawl Online\netplay\User\Config\{Dolphin,GFX}.ini, and only while
+# Dolphin.exe is closed (Dolphin rewrites both files on exit). GFX.ini does not
+# exist until Dolphin has run once, so the handler creates it. Not managed:
+# internal resolution (a visual choice, under 1 ms of GPU time on this card),
+# the video backend, controllers, audio, ISO paths, the game INI (the bundled
+# one already sets CPUThread True and MMU False).
+#
+# Rush Frame Presentation is written On. It is a mainline Dolphin latency option
+# present in this build's binary, but nobody has measured it here; turn it off
+# in Graphics > Advanced if pacing looks worse, and edit this file so a profile
+# switch does not turn it back on.
+#
+# NVIDIA binding is to Dolphin.exe, so any other mainline Dolphin on this PC
+# shares the driver profile. Slippi's build is "Slippi Dolphin.exe" and is not
+# affected.
+#
+# Not removable from YAML: the emulator base also sets the Ultimate Performance
+# power plan and the scheduler / MMCSS game priority.
+
+profile_id: "brawl-online-nosync"
+display_name: "Brawl Online - Competitive No Sync"
+description: "Brawl Online (Project+ netplay) with V-SYNC and VRR off for the lowest display latency; tears"
+optimization_target: "minimum_latency"
+executable_hints:
+  - "Dolphin.exe"
+  - "Brawl Online.exe"
+
+base: "emulator"
+
+metadata:
+  is_online_profile: true
+  is_emulator_profile: true
+  graphics_api: unknown
+  nvidia_profile_name: "Brawl Online (Project+)"
+  nvidia_binding_executables:
+    - "Dolphin.exe"
+
+settings:
+  WindowsSettingsHandler:
+    max_refresh_rate: true
+  NvidiaSettingsHandler:
+    profile_name: "Brawl Online (Project+)"
+    low_latency_mode: "on"
+    vsync: "off"
+    vsync_tear_control: "disable"
+    vrr_app_override: "force_off"
+    global_vrr_mode: "off"
+    power_management: "prefer_max_performance"
+    shader_cache: "on"
+    threaded_optimization: "off"
+    max_frame_rate: "off"
+    triple_buffering: "off"
+  RegistrySettingsHandler:
+    fullscreen_optimizations:
+      Dolphin.exe: false
+  BrawlOnlineConfigHandler:
+    vsync: "False"
+    backend_multithreading: "False"
+    sync_gpu: "False"
+    rush_frame_presentation: "True"
+    smooth_early_presentation: "False"
+    efb_access_enable: "False"
+    enable_gpu_texture_decoding: "True"
+    shader_compilation_mode: "2"
+    borderless_fullscreen: "False"
+
+tray_category: "Fighting"
+tray_subtitle: "No Sync | Tears"
+tray_group: "brawl-online"
+tray_group_name: "Brawl Online"
+tray_variant: "Competitive No Sync"
+tray_rank: 120
+sync_mode: "off"
+
+in_game_settings:
+  - category: "Dolphin Graphics > General"
+    setting: "V-Sync"
+    value: "Off (written by computa)"
+    reason: "Dolphin's V-Sync would add a wait on top of the driver; this lane has none"
+  - category: "Dolphin Graphics > General"
+    setting: "Fullscreen"
+    value: "On, with Dolphin's own Fullscreen option, not Borderless"
+    reason: "Fullscreen is the lower-latency scanout path; Borderless goes through the desktop compositor"
+  - category: "Dolphin Graphics > General"
+    setting: "Shader Compilation"
+    value: "Hybrid Ubershaders (written by computa)"
+    reason: "Compiles new effects in the background instead of stuttering when a move first appears"
+  - category: "Dolphin Graphics > Advanced"
+    setting: "Rush Frame Presentation"
+    value: "On (written by computa)"
+    reason: "Presents each frame as soon as it is done; unmeasured on this PC, so switch it off if pacing looks worse"
+  - category: "Dolphin Graphics > Advanced"
+    setting: "Smooth Early Presentation"
+    value: "Off (written by computa)"
+    reason: "A pacing aid that delays presentation slightly"
+  - category: "Dolphin Config > General"
+    setting: "Synchronize GPU Thread"
+    value: "Off (written by computa)"
+    reason: "Waiting for the GPU thread adds latency"
+  - category: "Dolphin Graphics > General"
+    setting: "Backend"
+    value: "Your choice (Vulkan or D3D12)"
+    reason: "computa does not set the backend; the config does not name one yet because Dolphin has not run"
+  - category: "Dolphin Graphics > General"
+    setting: "Internal Resolution"
+    value: "Your choice"
+    reason: "Brawl is light for this GPU, so higher resolution is a visual choice, not a latency cost worth measuring"

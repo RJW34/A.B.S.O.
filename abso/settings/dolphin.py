@@ -85,9 +85,13 @@ class DolphinConfigHandler(SettingsHandler):
     files before the game is launched.
     """
 
+    # Launcher folder under %APPDATA% and its name in messages; subclasses for
+    # other launchers that bundle a Dolphin (Brawl Online) override both.
+    APP_LABEL = "Slippi Launcher"
+
     def __init__(self) -> None:
         appdata = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-        self.slippi_base = Path(appdata) / "Slippi Launcher" / "netplay"
+        self.slippi_base = Path(appdata) / self.APP_LABEL / "netplay"
         self.config_dir = self.slippi_base / "User" / "Config"
         self.gfx_ini = self.config_dir / "GFX.ini"
         self.dolphin_ini = self.config_dir / "Dolphin.ini"
@@ -297,7 +301,7 @@ class DolphinConfigHandler(SettingsHandler):
         if not self.slippi_base.exists():
             return {
                 "success": False,
-                "error": "Slippi Launcher not found",
+                "error": f"{self.APP_LABEL} not found",
             }
 
         changes_made = []
@@ -500,7 +504,7 @@ class DolphinConfigHandler(SettingsHandler):
     def verify_active(self, settings: dict[str, Any]) -> dict[str, Any]:
         """Verify saved config, including game-specific overrides loaded at boot."""
         if not self.slippi_base.exists():
-            return {"all_active": False, "error": "Slippi Launcher not found"}
+            return {"all_active": False, "error": f"{self.APP_LABEL} not found"}
         results = {}
         for path, key_map in ((self.gfx_ini, self.GFX_KEY_MAP), (self.dolphin_ini, self.DOLPHIN_KEY_MAP)):
             if not path.is_file():

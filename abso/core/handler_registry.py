@@ -59,6 +59,7 @@ def _all_entries() -> list[HandlerEntry]:
     from abso.settings.amd import AmdSettingsHandler
     from abso.settings.audio import AudioSettingsHandler
     from abso.settings.audio_engine import AudioEngineHandler
+    from abso.settings.brawl_online_config import BrawlOnlineConfigHandler
 
     # Profile-specific config handlers — backed up so settings from one
     # game don't leak into another's restore.
@@ -221,6 +222,14 @@ def _all_entries() -> list[HandlerEntry]:
 
         # --- Profile-specific config handlers (backup-only) ---
         HandlerEntry(Diablo4ConfigHandler, audit=False, backup=True, native_game_config=True),
+        HandlerEntry(
+            BrawlOnlineConfigHandler,
+            audit=False,
+            backup=True,
+            native_game_config=True,
+            notes="Brawl Online's bundled Dolphin; apply and restore refuse while Dolphin.exe runs "
+            "because it rewrites its ini files on exit.",
+        ),
         HandlerEntry(DolphinConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(FortniteConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(MarvelRivalsConfigHandler, audit=False, backup=True, native_game_config=True),

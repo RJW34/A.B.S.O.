@@ -1,0 +1,93 @@
+# computa user profile: Brawl Online (Project+ netplay) G-SYNC
+# Pair of brawl-online-nosync.yaml; read its header for what Brawl Online is,
+# what BrawlOnlineConfigHandler writes and why. Written 2026-12-15.
+#
+# Brawl runs at a fixed 60 fps, far below the panel's VRR ceiling, so each
+# frame starts a full-speed scanout the moment it is presented: average
+# latency matches the no-sync lane without the tear line (the settled Slippi
+# finding in the project notes). Dolphin paces itself, so no frame cap is
+# set. Driver V-SYNC is on only as a ceiling safety net, so Dolphin's own
+# VSync stays off. Needs G-SYNC working in fullscreen; this PC runs a
+# 59.95 Hz and a 300 Hz monitor, so if the tray reports a mixed-refresh or
+# MPO warning, use the no-sync lane instead.
+
+profile_id: "brawl-online-gsync"
+display_name: "Brawl Online - G-SYNC"
+description: "Brawl Online (Project+ netplay) with G-SYNC for tear-free play at about the same latency as no-sync"
+optimization_target: "minimum_latency"
+executable_hints:
+  - "Dolphin.exe"
+  - "Brawl Online.exe"
+
+base: "emulator"
+
+metadata:
+  is_online_profile: true
+  is_emulator_profile: true
+  graphics_api: unknown
+  nvidia_profile_name: "Brawl Online (Project+)"
+  nvidia_binding_executables:
+    - "Dolphin.exe"
+
+settings:
+  WindowsSettingsHandler:
+    max_refresh_rate: true
+  NvidiaSettingsHandler:
+    profile_name: "Brawl Online (Project+)"
+    low_latency_mode: "on"
+    vsync: "on"
+    vsync_tear_control: "disable"
+    vrr_app_override: "allow"
+    global_vrr_mode: "fullscreen_only"
+    power_management: "prefer_max_performance"
+    shader_cache: "on"
+    threaded_optimization: "off"
+    max_frame_rate: "off"
+    triple_buffering: "off"
+  RegistrySettingsHandler:
+    fullscreen_optimizations:
+      Dolphin.exe: false
+  BrawlOnlineConfigHandler:
+    vsync: "False"
+    backend_multithreading: "False"
+    sync_gpu: "False"
+    rush_frame_presentation: "True"
+    smooth_early_presentation: "False"
+    efb_access_enable: "False"
+    enable_gpu_texture_decoding: "True"
+    shader_compilation_mode: "2"
+    borderless_fullscreen: "False"
+
+tray_category: "Fighting"
+tray_subtitle: "G-SYNC | Tear-free"
+tray_group: "brawl-online"
+tray_group_name: "Brawl Online"
+tray_variant: "G-SYNC"
+tray_rank: 122
+sync_mode: "on"
+
+in_game_settings:
+  - category: "Dolphin Graphics > General"
+    setting: "V-Sync"
+    value: "Off (written by computa)"
+    reason: "The driver owns sync on this lane; Dolphin's V-Sync on top would add a wait"
+  - category: "Dolphin Graphics > General"
+    setting: "Fullscreen"
+    value: "On, with Dolphin's own Fullscreen option, not Borderless"
+    reason: "G-SYNC engages in fullscreen on this lane (global VRR is fullscreen only)"
+  - category: "Dolphin Graphics > General"
+    setting: "Shader Compilation"
+    value: "Hybrid Ubershaders (written by computa)"
+    reason: "Compiles new effects in the background instead of stuttering when a move first appears"
+  - category: "Dolphin Graphics > Advanced"
+    setting: "Rush Frame Presentation"
+    value: "On (written by computa)"
+    reason: "Presents each frame as soon as it is done, which VRR shows immediately; unmeasured on this PC"
+  - category: "Dolphin Config > General"
+    setting: "Synchronize GPU Thread"
+    value: "Off (written by computa)"
+    reason: "Waiting for the GPU thread adds latency"
+  - category: "Display"
+    setting: "Refresh readout in game"
+    value: "Near 60 Hz while playing"
+    reason: "Confirms G-SYNC engaged; 300 Hz would mean it is not"
