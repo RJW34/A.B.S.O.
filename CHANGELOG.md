@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-16
+
+### Fixed
+- Updating no longer drops your own YAML profiles from the tray menu until a
+  second restart.
+
 ## [1.4.0] - 2026-12-16
 
 ### Added

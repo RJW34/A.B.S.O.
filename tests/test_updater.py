@@ -238,6 +238,15 @@ def test_installer_iss_and_tray_support_silent_autoupdate_relaunch() -> None:
     assert "Stop-BootAutoUpdateCheck" in tray
 
 
+def test_update_keeps_the_users_profile_menu_cache() -> None:
+    iss = (REPO_ROOT / "scripts" / "installer.iss").read_text(encoding="utf-8")
+    lines = [line for line in iss.splitlines() if line.startswith("Source:")]
+    wildcard = next(line for line in lines if r"abso\tray\*" in line)
+    cache = next(line for line in lines if r"abso\tray\profile-catalog-cache.json" in line)
+    assert 'Excludes: "profile-catalog-cache.json"' in wildcard
+    assert "onlyifdoesntexist" in cache
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="PowerShell 5.1 test")
 def test_tray_installed_runtime_guard_distinguishes_install_from_dev_checkout(tmp_path: Path) -> None:
     """Test-TrayInstalledRuntime must return True for Program Files installs and False for dev checkouts."""
