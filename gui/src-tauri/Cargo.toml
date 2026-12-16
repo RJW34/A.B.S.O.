@@ -1,6 +1,6 @@
 [package]
 name = "abso-gui"
-version = "1.3.1"
+version = "1.4.0"
 description = "computa - optional desktop companion GUI"
 authors = ["Computa contributors"]
 edition = "2021"

@@ -73,7 +73,11 @@ python -m abso apply-pending <profile> --json
 python -m abso repair-game-mode <profile> --json   # Game Mode only; no verification (tray calls it)
 python -m abso load [--json] [--game-pid N]       # Read-only: programs using the CPU, grouped and tagged; safe while a game runs, no elevation
 python -m abso restore latest      # Restore last backup
+python -m abso feedback --preview  # What a bug report would send; `feedback "text"` sends it (core/feedback.py)
 python -m abso profiles            # List available profiles
+
+# Bug reports post to a Discord webhook read from ~/.abso/feedback-webhook.txt
+# at build time (abso.spec copies it in). Never commit it: the repo is public.
 
 # Builds (build.py subcommands: cli | gui | all | installer | deploy | deploy-existing | dev)
 .\.venv\Scripts\python.exe build.py cli                # PyInstaller -> dist\computa\ (one-dir) + dist\computa-portable.exe

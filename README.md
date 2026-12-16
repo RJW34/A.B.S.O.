@@ -5,7 +5,8 @@
 computa is a CLI-first Windows 11 gaming tuning tool: it detects your
 hardware, audits your system configuration, and applies game-specific
 optimization profiles — Windows, power, input, GPU driver, and display state
-together — with automatic backups and one-command rollback.
+together — with automatic backups and one-command rollback of Windows settings
+(NVIDIA driver settings cannot be restored).
 
 > **First time here?** Follow the
 > **[Getting Started walkthrough](docs/GETTING_STARTED.md)**: install, first-run
@@ -25,7 +26,7 @@ together — with automatic backups and one-command rollback.
   and profile selection, and adapts what it offers to *your* machine
 - **Recovery support** — timestamped backups before profile transactions and
   a baseline captured at setup. Restore coverage depends on each handler;
-  runtime process effects and partially restorable settings have limits
+  NVIDIA driver settings are not restored, and runtime process effects and partially restorable settings have limits
 - **Automatic CPU core partitioning** — while a game runs, defaults to safe
   `background_only` partitioning (steering configured background apps off the
   fast cores without opening write handles on anti-cheat game processes; full
@@ -219,7 +220,8 @@ HDR. See the [Rocket League policy and setup](docs/research/rocket-league-settin
 
 Every apply first writes a timestamped backup (`backups/YYYY-MM-DD_HHMMSS/`)
 with a manifest of every component touched. `computa restore latest` (or a
-specific timestamp) rolls back. `computa setup` additionally captures a baseline
+specific timestamp) rolls back, except NVIDIA driver settings, which have no
+automatic restore. `computa setup` additionally captures a baseline
 snapshot, and `computa uninstall` returns the system to that baseline and removes
 computa's startup registration.
 
@@ -233,6 +235,9 @@ repeatable per-game frame captures before accepting an optimization claim.
 
 ## Troubleshooting
 
+- **Report a problem** — tray → **Actions → Report a Problem...** (or
+  `computa feedback "what went wrong"`). It sends your words with hardware
+  details and the recent tray log, user name removed
 - **"Admin privileges required"** — run the terminal as administrator; the
   interactive mode prompts for elevation itself
 - **Changes not taking effect** — check `state --json --verify`; a

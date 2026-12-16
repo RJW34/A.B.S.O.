@@ -142,6 +142,8 @@ def clean_build() -> None:
 def run_pyinstaller() -> bool:
     """Run PyInstaller to build the executable."""
     print("\nBuilding executable with PyInstaller...")
+    if not (Path.home() / ".abso" / "feedback-webhook.txt").is_file():
+        print("  NOTE: no ~/.abso/feedback-webhook.txt; this build cannot send bug reports.")
 
     if not SPEC_FILE.exists():
         print(f"ERROR: Spec file not found: {SPEC_FILE}")

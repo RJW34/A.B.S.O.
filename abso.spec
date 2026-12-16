@@ -72,6 +72,11 @@ def _tray_theme_data_files():
     return files
 
 
+# Where `computa feedback` posts bug reports. The address lives outside the
+# repository (it is public) and is copied into the bundle when present.
+_WEBHOOK_FILE = Path.home() / '.abso' / 'feedback-webhook.txt'
+FEEDBACK_DATA_FILES = [(str(_WEBHOOK_FILE), 'abso\\data')] if _WEBHOOK_FILE.is_file() else []
+
 TRAY_DATA_FILES = _tray_data_files()
 TRAY_THEME_DATA_FILES = _tray_theme_data_files()
 
@@ -87,7 +92,7 @@ a = Analysis(
         ('abso\\data\\monitor_osd.yaml', 'abso\\data'),
         ('abso\\core\\manifests\\game_detection.json', 'abso\\core\\manifests'),
         ('abso\\core\\manifests\\linter_rules.json', 'abso\\core\\manifests'),
-    ] + TRAY_DATA_FILES + TRAY_THEME_DATA_FILES,
+    ] + TRAY_DATA_FILES + TRAY_THEME_DATA_FILES + FEEDBACK_DATA_FILES,
     hiddenimports=[
         'win32gui', 'win32process', 'win32security', 'pynvml', 'abso.core.vrr',
         # Process Lasso-class session-runtime modules. These are imported
@@ -112,6 +117,7 @@ a = Analysis(
         'abso.core.vrr_reconcile',
         # Boot-time auto-updater (imported lazily inside `computa update`).
         'abso.core.updater',
+        'abso.core.feedback',
     ],
     hookspath=[],
     hooksconfig={},

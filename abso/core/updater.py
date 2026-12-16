@@ -1,11 +1,11 @@
-"""Boot-time auto-update checker, SHA-256 verifier, and silent upgrade handoff.
+"""Auto-update checker, SHA-256 verifier, and silent upgrade handoff.
 
 Designed for two safe modes:
 1. ``computa update --auto --stage --json`` (invoked asynchronously by the tray
-   on its first launch after a PC boot):
-   - Gates on the current Windows boot session (``GetTickCount64``) recorded in
-     ``%LOCALAPPDATA%\\AdaptiveBattleStationOptimizer\\update-state.json`` so
-     subsequent tray restarts in the same boot session make zero network calls.
+   shortly after it starts and then hourly while no game is running):
+   - Does nothing if it checked within the last ``AUTO_CHECK_INTERVAL``
+     (``update-state.json``). Not tied to Windows boots: with Fast Startup a
+     "Shut down" is not a new boot, so a once-per-boot check can go weeks.
    - Queries GitHub Releases ``/releases/latest`` over HTTPS.
    - Requires BOTH ``computa-setup.exe`` and ``SHA256SUMS.txt`` on trusted
      GitHub release hosts, downloads both, and verifies the installer's SHA-256
@@ -19,7 +19,6 @@ Designed for two safe modes:
 from __future__ import annotations
 
 import contextlib
-import ctypes
 import hashlib
 import hmac
 import json
@@ -27,11 +26,10 @@ import os
 import re
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +41,7 @@ UPDATE_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 INSTALLER_ASSET_NAME = "computa-setup.exe"
 CHECKSUMS_ASSET_NAME = "SHA256SUMS.txt"
 UPDATE_STATE_FILENAME = "update-state.json"
+AUTO_CHECK_INTERVAL = timedelta(hours=6)
 
 TRUSTED_DOWNLOAD_HOSTS = frozenset(
     {
@@ -100,25 +99,6 @@ def is_trusted_download_url(url: str) -> bool:
         return False
     host = (parsed.hostname or "").lower()
     return host in TRUSTED_DOWNLOAD_HOSTS
-
-
-def get_boot_session_id() -> str:
-    """Return an identifier stable within one Windows boot, changing on reboot.
-
-    Uses ``kernel32.GetTickCount64()`` quantized into 2-minute buckets to absorb
-    minor NTP/clock jitter while changing cleanly across every cold boot/reboot.
-    """
-    if sys.platform == "win32":
-        try:
-            get_tick_count64 = ctypes.windll.kernel32.GetTickCount64
-            get_tick_count64.restype = ctypes.c_uint64
-            uptime_seconds = float(get_tick_count64()) / 1000.0
-            boot_bucket = int((time.time() - uptime_seconds) // 120)
-            return f"win-boot-{boot_bucket}"
-        except Exception:
-            pass
-    # Fallback for non-Windows test environments.
-    return f"boot-{int(time.time() // 86400)}"
 
 
 def update_state_path(*, local_appdata: str | Path | None = None) -> Path:
@@ -340,20 +320,22 @@ def stage_update(
     current_version: str | None = None,
     state_path: Path | None = None,
     updates_dir: Path | None = None,
-    boot_id: str | None = None,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
     """Check for a newer release and optionally download + SHA-256-verify the installer."""
     installed = (current_version if current_version is not None else __version__).strip()
-    resolved_boot_id = boot_id or get_boot_session_id()
+    checked_at = now or datetime.now(UTC)
     state = read_update_state(state_path=state_path)
 
-    if auto and state.get("last_boot_id") == resolved_boot_id:
+    last_auto = str(state.get("last_auto_check_at") or "")
+    if auto and last_auto and timedelta() <= checked_at - datetime.fromisoformat(last_auto) < (
+        AUTO_CHECK_INTERVAL
+    ):
         return {
-            "status": "already_checked_this_boot",
+            "status": "checked_recently",
             "update_available": False,
             "installed_version": installed,
             "latest_version": state.get("last_seen_version"),
-            "boot_id": resolved_boot_id,
             "release_url": state.get("last_release_url"),
         }
 
@@ -364,7 +346,6 @@ def stage_update(
             "status": "network_error",
             "update_available": False,
             "installed_version": installed,
-            "boot_id": resolved_boot_id,
             "error": (
                 f"Update check failed: HTTP {exc.code}"
                 + (" (no releases published yet?)" if exc.code == 404 else "")
@@ -375,45 +356,40 @@ def stage_update(
             "status": "network_error",
             "update_available": False,
             "installed_version": installed,
-            "boot_id": resolved_boot_id,
             "error": f"Update check failed: {exc}",
         }
 
-    now_iso = datetime.now(UTC).isoformat()
-    state["last_checked_at"] = now_iso
+    state["last_checked_at"] = checked_at.isoformat()
     state["last_seen_version"] = release["latest_version"]
     state["last_release_url"] = release["release_url"]
 
     if not release["update_available"]:
         if auto:
-            state["last_boot_id"] = resolved_boot_id
+            state["last_auto_check_at"] = checked_at.isoformat()
         write_update_state(state, state_path=state_path)
         return {
             **release,
             "status": "up_to_date",
-            "boot_id": resolved_boot_id,
         }
 
     if check_only:
         if auto:
-            state["last_boot_id"] = resolved_boot_id
+            state["last_auto_check_at"] = checked_at.isoformat()
         write_update_state(state, state_path=state_path)
         return {
             **release,
             "status": "update_available",
-            "boot_id": resolved_boot_id,
         }
 
     installer_url = release.get("installer_url")
     checksums_url = release.get("checksums_url")
     if not installer_url or not checksums_url:
         if auto:
-            state["last_boot_id"] = resolved_boot_id
+            state["last_auto_check_at"] = checked_at.isoformat()
         write_update_state(state, state_path=state_path)
         return {
             **release,
             "status": "manual_update_required",
-            "boot_id": resolved_boot_id,
             "error": (
                 f"Release v{release['latest_version']} does not publish both "
                 f"{INSTALLER_ASSET_NAME} and {CHECKSUMS_ASSET_NAME} for verified auto-update."
@@ -440,12 +416,11 @@ def stage_update(
         return {
             **release,
             "status": "download_failed",
-            "boot_id": resolved_boot_id,
             "error": str(exc),
         }
 
     if auto:
-        state["last_boot_id"] = resolved_boot_id
+        state["last_auto_check_at"] = checked_at.isoformat()
     state["staged_version"] = release["latest_version"]
     state["staged_installer"] = str(installer_path)
     state["staged_sha256"] = verified_sha256
@@ -454,7 +429,6 @@ def stage_update(
     return {
         **release,
         "status": "ready_to_install",
-        "boot_id": resolved_boot_id,
         "installer_path": str(installer_path),
         "sha256": verified_sha256,
     }

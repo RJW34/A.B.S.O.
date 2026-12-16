@@ -34,8 +34,9 @@ setup can read hardware and take a snapshot.
 | **Progress** | Takes the baseline snapshot and prepares the tray. | Wait for it to finish. |
 | **Done** | Summary, plus a restart note if one is needed. | Click **Open the tray now**. |
 
-**Setup doesn't apply any optimizations.** It only records a baseline, so
-everything can be put back later.
+**Setup doesn't apply any optimizations.** It only records a baseline, so your
+Windows settings can be put back later (see [Undo](#5-undo) for what
+can't be).
 
 You can re-run setup later from **Start menu → computa → computa setup**.
 
@@ -73,35 +74,39 @@ computa health             # overall install health
 If you didn't add computa to PATH during install, run these from
 `%LOCALAPPDATA%\AdaptiveBattleStationOptimizer\`.
 
-## 5. Undo anything
+## 5. Undo
+
+**What computa cannot undo:** NVIDIA driver settings that a profile changed,
+and a Windows update you chose to remove. To reset driver settings, restore the
+game's profile to defaults in NVIDIA Profile Inspector.
 
 | Want to… | Do this |
 |---|---|
 | Undo the last profile apply | `computa restore latest` (admin terminal) |
 | Go back to everyday settings | Tray → pick a **Desktop** profile |
 | See every backup | `computa backups` |
-| Put the PC back to how it was before computa | **Settings → Apps → computa → Uninstall**. The uninstaller offers to restore the setup-time baseline. Or run `computa uninstall`. |
+| Put Windows settings back to how they were before computa | **Settings → Apps → computa → Uninstall**. The uninstaller offers to restore the setup-time baseline. Or run `computa uninstall`. |
 
 ## 6. Reporting problems
 
-Please send:
+**Tray → Actions → Report a Problem...** Type what went wrong in your own
+words and press **Send**. A sentence is enough.
 
-1. What you did, what you expected, and what happened instead.
-2. A diagnostics bundle. In an **admin** terminal, run:
-   ```powershell
-   computa health --bundle
-   ```
-   It prints the path of a ZIP that contains the health report, verify
-   details, recent backups and the tray logs. Attach that ZIP.
-3. The output of `computa detect`, which shows your hardware.
+Along with your words, computa sends its version, your Windows build, GPU,
+driver, CPU, RAM, displays, active profile and the recent tray log, with your
+Windows user name, computer name and e-mail addresses removed. **See the
+details** shows that text first. The report goes to the developers' private
+Discord channel.
 
-Open an issue on the repo, or send these to the person who invited you.
+If it can't be sent, the report is saved as a text file that you can pass on
+yourself. From a terminal: `computa feedback "what went wrong"`.
 
 ## Known limitations
 
-- No auto-update. New versions mean downloading and running the new
-  `computa-setup.exe` again. Run `computa update-check` to see whether a newer
-  release exists.
+- Updates are automatic: the tray checks every few hours while no game is
+  running and installs new releases by itself. Set `autoUpdate` to false in
+  `tray-config.json` to turn that off. Versions 1.2.0 and older cannot do this;
+  run the new `computa-setup.exe` once.
 - AMD GPUs, non-English Windows, and display scaling above 100% are
   untested. The setup window may look cramped at 125% or 150%.
 - The game list is limited to the built-in profiles (`computa profiles`).

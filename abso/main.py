@@ -2445,8 +2445,8 @@ def restore(backup_id: str, json_output: bool) -> None:
 def uninstall(json_output: bool, assume_yes: bool, skip_restore: bool, force: bool) -> None:
     """Restore the setup baseline and remove ABSO from this system.
 
-    Restores the baseline backup captured by 'computa setup' (system settings as
-    they were before ABSO), removes the tray's Windows-startup registration,
+    Restores the baseline backup captured by 'computa setup' (Windows settings as
+    they were before ABSO; not NVIDIA driver settings or removed updates), removes the tray's Windows-startup registration,
     and clears ABSO's active-profile state. Folders that may hold a running
     executable or your own data (the install folder, backups/, %APPDATA%\\ABSO)
     are listed for manual deletion instead of being removed blindly.
@@ -2476,6 +2476,7 @@ def uninstall(json_output: bool, assume_yes: bool, skip_restore: bool, force: bo
             console.print("System settings will be left exactly as they are now.")
         elif baseline_id:
             console.print(f"System settings will be restored from baseline: {baseline_id}")
+            console.print("NVIDIA driver settings and removed Windows updates are not restored.")
         else:
             console.print(
                 "[yellow]No baseline backup found - system settings will be left as "
@@ -2776,6 +2777,47 @@ def timer(resolution: float, keep_alive: bool, status: bool, json_output: bool) 
             json_error(f"Failed to set timer resolution: {result.get('error')}")
         console.print(f"[red]Failed to set timer resolution: {result.get('error')}[/red]")
         sys.exit(1)
+
+
+@cli.command()
+@click.argument("message", required=False)
+@click.option(
+    "--message-file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Read the message from a UTF-8 text file",
+)
+@click.option("--preview", is_flag=True, help="Show what would be sent, without sending")
+@click.option("--json", "json_output", is_flag=True, help="Output as JSON for GUI integration")
+def feedback(
+    message: str | None, message_file: Path | None, preview: bool, json_output: bool
+) -> None:
+    """Report a problem to the computa developers.
+
+    MESSAGE is your description, in your own words. Hardware details and the
+    recent tray log go with it, with your Windows user name removed.
+    """
+    from abso.core import feedback as reports
+
+    if preview:
+        click.echo(reports.build_report())
+        return
+
+    if message_file:
+        message = message_file.read_text(encoding="utf-8-sig")
+    message = (message or "").strip()
+    if not message:
+        if json_output:
+            json_error("Describe the problem first.")
+        console.print('[red]Describe the problem: computa feedback "what went wrong"[/red]')
+        sys.exit(1)
+
+    result = reports.send_feedback(message)
+    if json_output:
+        output_json(result)
+    elif result["sent"]:
+        console.print("[green]Sent. Thank you.[/green]")
+    else:
+        console.print(f"[yellow]{result['reason']} Saved to {result['saved_to']}[/yellow]")
 
 
 @cli.command()
@@ -4538,7 +4580,7 @@ def update_check(json_output: bool) -> None:
 @click.option(
     "--auto",
     is_flag=True,
-    help="Boot-session gated auto-update (at most once per Windows boot)",
+    help="Background check: skipped if one ran in the last 6 hours",
 )
 @click.option(
     "--stage",
@@ -4580,8 +4622,8 @@ def update_cmd(
         output_json(result)
         return
 
-    if result["status"] == "already_checked_this_boot":
-        console.print("[dim]Already checked for updates during this Windows boot.[/dim]")
+    if result["status"] == "checked_recently":
+        console.print("[dim]Already checked for updates recently.[/dim]")
         return
     if result["status"] == "up_to_date":
         console.print(f"[green]computa v{result['installed_version']} is up to date.[/green]")

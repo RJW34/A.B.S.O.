@@ -56,7 +56,7 @@ Release assets:
   setup window
 - `computa-portable.exe` — the same backend as one self-contained file
   (portable path)
-- `SHA256SUMS.txt` — SHA-256 digests verified by the boot-time auto-updater
+- `SHA256SUMS.txt` — SHA-256 digests verified by the auto-updater
   before executing any silent upgrade
 - `install.ps1` — portable console installer for power users
 
@@ -73,12 +73,21 @@ Release assets:
 4. Uninstalling from Apps & Features runs `computa uninstall --yes` before file
    removal to restore the setup-time baseline cleanly.
 
-On subsequent PC boots, the tray checks GitHub Releases once in the background
-(`computa update --auto --stage --json`), verifies `computa-setup.exe` against
-`SHA256SUMS.txt`, and silently upgrades installed copies when no game is active
-(then relaunches the tray automatically). Users can also run `computa update`
-or `computa update-check` manually, or disable `autoUpdate` in
-`tray-config.json`. Portable users re-run `install.ps1`.
+A running tray checks GitHub Releases shortly after it starts and then hourly
+while no game is running; the backend (`computa update --auto --stage --json`)
+reaches GitHub at most once every 6 hours. It verifies `computa-setup.exe`
+against `SHA256SUMS.txt`, upgrades installed copies silently and relaunches the
+tray. So a release must be published as **latest** (not a draft or
+pre-release) with both files attached, or nobody updates. Users can also run
+`computa update` or `computa update-check`, or set `autoUpdate` to false in
+`tray-config.json`. Versions 1.2.0 and older have no updater: their users
+install a newer `computa-setup.exe` by hand once. Portable users re-run
+`install.ps1`.
+
+**Bug-report address.** Build releases on a PC that has
+`%USERPROFILE%\.abso\feedback-webhook.txt` (a Discord webhook URL). The build
+copies it into the app; without it the build prints a NOTE and users cannot
+send reports. Never commit that file.
 
 ## Never do this
 

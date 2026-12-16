@@ -150,7 +150,7 @@ class SetupWizard:
         header = Text()
         header.append("computa", style="bold cyan")
         header.append(f" v{__version__}\n", style="dim")
-        header.append("Per-game Windows optimization, with backups for everything it touches\n", style="italic")
+        header.append("Per-game Windows optimization, with your Windows settings backed up\n", style="italic")
         header.append("First-time setup wizard", style="dim")
 
         console.print()
@@ -250,7 +250,7 @@ class SetupWizard:
         for kb in bad_kbs:
             console.print(f"  [yellow]Found {kb.kb_id}[/yellow] - {kb.title} ({kb.affected})")
 
-            if Confirm.ask(f"  Uninstall {kb.kb_id}?", default=True):
+            if Confirm.ask(f"  Uninstall {kb.kb_id}?", default=False):
                 with Progress(
                     SpinnerColumn(),
                     TextColumn("[progress.description]{task.description}"),
@@ -368,7 +368,10 @@ class SetupWizard:
             "  A baseline records your system as it is [bold]right now[/bold], before ABSO"
         )
         console.print(
-            "  changes anything. 'computa uninstall' restores it to remove ABSO cleanly."
+            "  changes anything. 'computa uninstall' restores your Windows settings from it."
+        )
+        console.print(
+            "  NVIDIA driver settings and removed Windows updates are not restored."
         )
 
         if not Confirm.ask("  Capture the baseline backup?", default=True):
