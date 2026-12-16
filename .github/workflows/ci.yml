@@ -76,9 +76,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install mypy types-PyYAML
 
+      # Gate only the listed modules: follow-imports=silent keeps the backlog in
+      # the modules they import out of this step, and win32 is the only platform
+      # the code runs on (without it every winreg call is an error).
       - name: Ratcheted strict mypy on clean modules
         run: |
-          mypy abso/utils/atomic_io.py abso/utils/proc.py abso/core/app_paths.py abso/core/display_stability.py abso/data/hardware_db.py --ignore-missing-imports
+          mypy abso/utils/atomic_io.py abso/utils/proc.py abso/core/app_paths.py abso/core/display_stability.py abso/data/hardware_db.py --ignore-missing-imports --platform win32 --follow-imports=silent
 
       - name: Full codebase mypy report (informational)
         continue-on-error: true
@@ -156,6 +159,15 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+
+      # tauri.conf.json requires the backend sidecar and the built frontend to
+      # exist at compile time. Neither is committed, and the Rust checks use
+      # neither one's contents.
+      - name: Create placeholder sidecar and frontend
+        shell: bash
+        run: |
+          mkdir -p ../dist
+          touch ../dist/index.html binaries/abso-x86_64-pc-windows-msvc.exe
 
       - name: Cargo check & tests
         run: |
