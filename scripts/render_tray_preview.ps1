@@ -79,8 +79,10 @@ if (Test-Path $realState) {
     Copy-Item $realState (Join-Path $root ".abso_state.json")
     Copy-Item $realState (Join-Path $sandboxLocal "AdaptiveBattleStationOptimizer\.abso_state.json")
 }
-$realCache = Join-Path $realAppRoot "abso\tray\profile-catalog-cache.json"
-if (Test-Path $realCache) { Copy-Item $realCache (Join-Path $trayCopy "profile-catalog-cache.json") -Force }
+$realCache = @($realAppRoot, (Join-Path $env:ProgramFiles "computa")) |
+    ForEach-Object { Join-Path $_ "abso\tray\profile-catalog-cache.json" } |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($realCache) { Copy-Item $realCache (Join-Path $trayCopy "profile-catalog-cache.json") -Force }
 foreach ($backup in @(Get-ChildItem (Join-Path $realAppRoot "backups") -Directory -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 5)) {
     # The menu reads only a backup's name and manifest.
     $backupCopy = New-Item -ItemType Directory -Force -Path (Join-Path $sandboxLocal "AdaptiveBattleStationOptimizer\backups\$($backup.Name)")

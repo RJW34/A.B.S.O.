@@ -683,7 +683,7 @@ function Resolve-GameVisualIdentityGroup {
 
     $knownGameGroups = @(
         "slippi-melee", "rivals2", "overwatch2", "fortnite", "marvel-rivals",
-        "deadlock", "call-of-duty", "diablo4", "ryujinx-ssbu", "pokemon-auto-chess",
+        "deadlock", "call-of-duty", "diablo4", "ryujinx-ssbu", "opensmash", "pokemon-auto-chess",
         "pacdeluxe", "productivity", "valorant", "apex-legends", "counter-strike-2",
         "rocket-league", "minecraft", "league-of-legends", "destiny-2",
         "elden-ring", "halo-infinite", "cyberpunk-2077", "helldivers-2",
@@ -762,6 +762,10 @@ function Resolve-GameVisualIdentityGroup {
         "super-smash-bros-ultimate-ryujinx" = "ryujinx-ssbu"
         "ryujinx" = "ryujinx-ssbu"
         "ryujinx-exe" = "ryujinx-ssbu"
+        "ssbu-opensmash" = "opensmash"
+        "opensmash-ssbu" = "opensmash"
+        "ssbu-hewdraw-remix-opensmash" = "opensmash"
+        "opensmash-exe" = "opensmash"
         "pac-deluxe" = "pacdeluxe"
         "pac-deluxe-exe" = "pacdeluxe"
         "pacdeluxe-pokemon-auto-chess" = "pacdeluxe"
@@ -926,6 +930,13 @@ function Get-GameVisualIdentity {
                 Name = "SSBU"; Primary = [System.Drawing.Color]::FromArgb(255, 55, 169, 255)
                 Secondary = [System.Drawing.Color]::FromArgb(255, 255, 77, 88)
                 Shadow = [System.Drawing.Color]::FromArgb(255, 29, 43, 71)
+            }
+        }
+        "opensmash" {
+            @{
+                Name = "OpenSmash"; Primary = [System.Drawing.Color]::FromArgb(255, 255, 60, 60)
+                Secondary = [System.Drawing.Color]::FromArgb(255, 255, 255, 255)
+                Shadow = [System.Drawing.Color]::FromArgb(255, 10, 10, 12)
             }
         }
         "pokemon-auto-chess" {
@@ -1620,6 +1631,32 @@ function New-GameBitmap {
 
             # Layer 3: Specular
             $g.FillEllipse($highlightBrush, 3, 2, 5, 3)
+        }
+
+        "opensmash" {
+            # OpenSmash: a slanted white O on black, split by two red spikes
+            # that cross left of its center.
+            $plateBrush = New-Object System.Drawing.SolidBrush($darker)
+            $g.FillRectangle($plateBrush, 0, 0, 16, 16)
+            $plateBrush.Dispose()
+
+            $letterBrush = New-Object System.Drawing.SolidBrush($lighter)
+            $spikeBrush = New-Object System.Drawing.SolidBrush($Color)
+            foreach ($shape in @(
+                @{ Brush = $letterBrush; Points = @(4.4, 2.1, 4.6, 7.2, 2.3, 7.4, 3.1, 3.9) },
+                @{ Brush = $letterBrush; Points = @(1.9, 9.5, 4.7, 9.7, 4.8, 14.2, 0.9, 14.2) },
+                @{ Brush = $letterBrush; Points = @(6.4, 1.8, 15.2, 1.8, 14.1, 6.6, 10.7, 6.8, 11.2, 4.2, 6.4, 4.2) },
+                @{ Brush = $letterBrush; Points = @(10.0, 10.2, 13.4, 10.5, 12.9, 12.5, 10.5, 14.2, 6.2, 14.2, 6.2, 11.8, 9.5, 11.8) },
+                @{ Brush = $spikeBrush; Points = @(0.7, 8.0, 15.3, 7.4, 15.3, 9.8, 0.7, 8.8) },
+                @{ Brush = $spikeBrush; Points = @(4.9, 0.9, 6.0, 0.9, 5.5, 15.0) }
+            )) {
+                $points = for ($i = 0; $i -lt $shape.Points.Count; $i += 2) {
+                    New-Object System.Drawing.PointF($shape.Points[$i], $shape.Points[$i + 1])
+                }
+                $g.FillPolygon($shape.Brush, [System.Drawing.PointF[]]$points)
+            }
+            $letterBrush.Dispose()
+            $spikeBrush.Dispose()
         }
 
         "pokemon-auto-chess" {

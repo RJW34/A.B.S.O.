@@ -1869,6 +1869,7 @@ def test_tray_game_marks_cover_current_profile_groups() -> None:
         "call-of-duty",
         "diablo4",
         "ryujinx-ssbu",
+        "opensmash",
         "pokemon-auto-chess",
         "pacdeluxe",
         "productivity",
@@ -2153,6 +2154,7 @@ def test_game_visual_identity_normalizes_profile_variants_to_base_marks() -> Non
     assert '"modern-warfare-iii" = "call-of-duty"' in resolver_section
     assert '"diablo-iv" = "diablo4"' in resolver_section
     assert '"ssbu-hewdraw-remix-ryujinx" = "ryujinx-ssbu"' in resolver_section
+    assert '"ssbu-opensmash" = "opensmash"' in resolver_section
     assert '"desktop-productivity" = "productivity"' in resolver_section
     assert '"pacdeluxe-pokemon-auto-chess" = "pacdeluxe"' in resolver_section
     assert '"-gsync-hdr-capture"' in resolver_section

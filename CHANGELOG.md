@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 - The tray's Actions and Settings lists use slightly larger text.
+- A Smash Ultimate profile for OpenSmash (`ssbu-opensmash`) has its own icon in
+  the tray's lists.
 
 ### Fixed
 - Tray lists no longer open wider than their rows, with an empty strip on the
