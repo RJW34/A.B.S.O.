@@ -124,6 +124,8 @@ def test_example_profiles_load_with_handler_and_lane_settings(profile_id: str, v
     assert set(keys) <= set(BrawlOnlineConfigHandler.GFX_KEY_MAP) | set(BrawlOnlineConfigHandler.DOLPHIN_KEY_MAP)
     assert keys["vsync"] == "False"
     assert profile.nvidia_binding_executables == ["Dolphin.exe"]
+    # NVIDIA's predefined "Dolphin" profile owns Dolphin.exe; any other name fails the apply.
+    assert profile.get_settings("NvidiaSettingsHandler")["profile_name"] == "Dolphin"
 
 
 def test_example_streaming_profile_keeps_capture_tools_alive() -> None:

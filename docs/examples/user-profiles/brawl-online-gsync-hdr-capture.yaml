@@ -24,7 +24,9 @@ metadata:
   is_capture_safe: true
   is_sdr_only: false
   graphics_api: unknown
-  nvidia_profile_name: "Brawl Online (Project+)"
+  # The driver already assigns Dolphin.exe to its own "Dolphin" profile, so
+  # binding it to a profile of our own fails the whole apply.
+  nvidia_profile_name: "Dolphin"
   nvidia_binding_executables:
     - "Dolphin.exe"
 
@@ -38,7 +40,7 @@ settings:
     auto_hdr: false
     sdr_white_level_nits: 200
   NvidiaSettingsHandler:
-    profile_name: "Brawl Online (Project+)"
+    profile_name: "Dolphin"
     low_latency_mode: "on"
     vsync: "on"
     vsync_tear_control: "disable"
