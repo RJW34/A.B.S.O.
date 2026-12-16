@@ -782,6 +782,9 @@ def test_installer_refuses_a_backend_that_bundles_personal_themes(tmp_path, monk
     monkeypatch.setattr(build, "BUILD_DIR", tmp_path / "build")
     monkeypatch.setattr(build, "DIST_DIR", tmp_path / "dist")
     monkeypatch.setattr(build.subprocess, "run", fake_run)
+    # The native tray helpers are gitignored build outputs: on a clean checkout
+    # the installer would compile them through the faked subprocess.run.
+    monkeypatch.setattr(build, "build_tray_native", lambda: True)
 
     (themes / "personal-pack").mkdir()
     (themes / "personal-pack" / "art.png").write_bytes(b"png")
