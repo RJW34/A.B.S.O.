@@ -34,7 +34,6 @@ description: "Brawl Online (Project+ netplay) with V-SYNC and VRR off for the lo
 optimization_target: "minimum_latency"
 executable_hints:
   - "Dolphin.exe"
-  - "Brawl Online.exe"
 
 base: "emulator"
 

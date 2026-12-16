@@ -124,3 +124,16 @@ def test_example_profiles_load_with_handler_and_lane_settings(profile_id: str, v
     assert set(keys) <= set(BrawlOnlineConfigHandler.GFX_KEY_MAP) | set(BrawlOnlineConfigHandler.DOLPHIN_KEY_MAP)
     assert keys["vsync"] == "False"
     assert profile.nvidia_binding_executables == ["Dolphin.exe"]
+
+
+def test_example_streaming_profile_keeps_capture_tools_alive() -> None:
+    profile = YAMLProfileLoader().load_directory(EXAMPLES)["brawl-online-gsync-hdr-capture"].profile_class()
+
+    assert any(isinstance(h, BrawlOnlineConfigHandler) for h in profile.get_handlers())
+    killset = profile.launch_process_killset()
+    stopped = {image.lower() for image in killset.always_safe + killset.opt_in}
+    assert stopped.isdisjoint({"obs64.exe", "medal.exe", "medalencoder.exe"})
+    assert profile.get_settings("WindowsSettingsHandler")["hdr"] is True
+    assert profile.get_settings("BrawlOnlineConfigHandler")["borderless_fullscreen"] == "True"
+    assert profile.cpu_partition_policy == "background_only"
+    assert "obs64.exe" in {image.lower() for image in profile.background_steer_images}

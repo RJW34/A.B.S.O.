@@ -47,7 +47,7 @@ YAML profiles load from `%USERPROFILE%\.abso\profiles\` through
 `abso/profiles/yaml_loader.py`. A YAML profile can add a per-game config handler its
 base lacks by naming it under `settings` (`_YAML_OPT_IN_HANDLERS`: today
 `MeleeUnlockedConfigHandler` and `BrawlOnlineConfigHandler`). The owner's Melee
-Unlocked and Brawl Online (Project+ netplay) pairs are kept in
+Unlocked and Brawl Online (Project+ netplay) profiles are kept in
 `docs/examples/user-profiles/`.
 
 ## Build & Run Commands
