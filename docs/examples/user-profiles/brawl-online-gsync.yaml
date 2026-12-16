@@ -24,7 +24,9 @@ metadata:
   is_online_profile: true
   is_emulator_profile: true
   graphics_api: unknown
-  nvidia_profile_name: "Brawl Online (Project+)"
+  # The driver already assigns Dolphin.exe to its own "Dolphin" profile, so
+  # binding it to a profile of our own fails the whole apply.
+  nvidia_profile_name: "Dolphin"
   nvidia_binding_executables:
     - "Dolphin.exe"
 
@@ -32,7 +34,7 @@ settings:
   WindowsSettingsHandler:
     max_refresh_rate: true
   NvidiaSettingsHandler:
-    profile_name: "Brawl Online (Project+)"
+    profile_name: "Dolphin"
     low_latency_mode: "on"
     vsync: "on"
     vsync_tear_control: "disable"
