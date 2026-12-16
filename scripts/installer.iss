@@ -60,7 +60,11 @@ Type: files; Name: "{app}\abso.exe"
 ; _internal tree beside it. Both entries are required.
 Source: "{#PayloadDir}\computa.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PayloadDir}\_internal\*"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#PayloadDir}\abso\tray\*"; DestDir: "{app}\abso\tray"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PayloadDir}\abso\tray\*"; DestDir: "{app}\abso\tray"; Excludes: "profile-catalog-cache.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The tray builds its menu from this cache, which includes the user's own YAML
+; profiles. Overwriting it on an update drops them from the menu until a second
+; restart, so the shipped copy is only for a first install.
+Source: "{#PayloadDir}\abso\tray\profile-catalog-cache.json"; DestDir: "{app}\abso\tray"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{autoprograms}\computa\computa tray"; Filename: "{app}\abso\tray\computa-tray.exe"; WorkingDir: "{app}\abso\tray"; IconFilename: "{app}\computa.exe"
