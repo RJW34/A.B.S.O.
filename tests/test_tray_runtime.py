@@ -1817,6 +1817,74 @@ $steps | ConvertTo-Json -Compress
     }
 
 
+def test_flyout_is_as_wide_as_its_rows_need(tmp_path: Path) -> None:
+    """The popup and every row share one width that fits the label and its chip.
+
+    A fixed minimum used to leave an empty strip right of the rows, and without
+    it WinForms made the popup too narrow for the painted chips.
+    """
+    result = _run_functions(
+        tmp_path,
+        [],
+        _COMPILE_MENU_RENDERER
+        + """
+$font = New-Object System.Drawing.Font('Segoe UI', 11.6)
+$graphics = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+function New-Flyout {
+    param([string[]]$Rows)
+    $flyout = New-Object System.Windows.Forms.ContextMenuStrip
+    $flyout.ShowImageMargin = $true
+    foreach ($row in $Rows) {
+        $name, $text, $chip = $row.Split('/')
+        $item = New-Object System.Windows.Forms.ToolStripMenuItem $text
+        $item.Font = $font
+        $item.AccessibleName = $name
+        $item.AccessibleDescription = $chip
+        $null = $flyout.Items.Add($item)
+    }
+    return , $flyout
+}
+function Measure-Flyout {
+    param($Flyout)
+    [DarkThemeRenderer]::FitFlyout($Flyout, 420, 520)
+    $null = $Flyout.Handle
+    $Flyout.PerformLayout()
+    $widths = @($Flyout.Items | ForEach-Object { $_.Width } | Sort-Object -Unique)
+    $longest = ($Flyout.Items | ForEach-Object { $graphics.MeasureString($_.Text, $font).Width } | Measure-Object -Maximum).Maximum
+    [pscustomobject]@{ Width = $Flyout.Width; Rows = $widths; Strip = $Flyout.Width - $widths[0]; Longest = $longest; Left = $Flyout.Padding.Left }
+}
+$commands = New-Flyout '__flyout_command__/Restore Previous Settings/RESTORE', '__flyout_command__/Audit/AUDIT', '/No chip/'
+$first = Measure-Flyout $commands
+$again = Measure-Flyout $commands
+$game = Measure-Flyout (New-Flyout '__game_flyout_header__/Game|2 choices/1 HDR', '__profile_menu_item__/SDR/SDR')
+$commands.Items[0].Text = 'A label far too long for any menu on this screen, whatever its font, so it has to be cut short'
+$long = Measure-Flyout $commands
+$steps = [ordered]@{
+    oneRowWidth = $first.Rows.Count
+    strip = $first.Strip
+    narrowerThanTheOldMinimum = $first.Width -lt 420
+    # 42 is the narrowest chip, 8 the gap before it and 24 the margin after it.
+    labelFitsBesideItsChip = $first.Rows[0] -ge ($first.Left + $first.Longest + 8 + 42 + 24)
+    sameWhenOpenedAgain = $again.Width -eq $first.Width
+    gameWidth = $game.Width
+    gameStrip = $game.Strip
+    longestWidth = $long.Width
+}
+$steps | ConvertTo-Json -Compress
+""",
+    )
+    assert result == {
+        "oneRowWidth": 1,
+        "strip": 1,
+        "narrowerThanTheOldMinimum": True,
+        "labelFitsBesideItsChip": True,
+        "sameWhenOpenedAgain": True,
+        "gameWidth": 420,
+        "gameStrip": 1,
+        "longestWidth": 520,
+    }
+
+
 def test_root_menu_shrinks_its_squares_when_it_is_taller_than_the_screen(tmp_path: Path) -> None:
     result = _run_functions(
         tmp_path,

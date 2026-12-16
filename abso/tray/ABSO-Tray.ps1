@@ -1259,6 +1259,7 @@ public class HotkeyMessageWindow : NativeWindow {
             $item.Add_DropDownOpening({
                 param($senderItem, $openingArgs)
                 try {
+                    Set-TrayFlyoutWidth -DropDown $senderItem.DropDown
                     $senderItem.DropDownDirection = Get-TraySubmenuDropDownDirection -Item $senderItem
                 } catch {}
             })
@@ -1694,13 +1695,6 @@ public class HotkeyMessageWindow : NativeWindow {
         $Item.ToolTipText = ""
     }
 
-    function Get-TrayProfileChipPaddingRight {
-        param([int]$ChipCount)
-
-        if ($ChipCount -le 0) { return 0 }
-        return [Math]::Min(260, 82 + (($ChipCount - 1) * 72))
-    }
-
     function Set-TrayProfileMenuItemMetadata {
         param(
             [System.Windows.Forms.ToolStripMenuItem]$Item,
@@ -1727,15 +1721,12 @@ public class HotkeyMessageWindow : NativeWindow {
         if ($chips.Count -le 0) {
             $Item.AccessibleName = "__profile_menu_item__"
             $Item.AccessibleDescription = ""
-            $Item.Padding = New-Object System.Windows.Forms.Padding(0)
             Set-TrayProfileMenuItemTooltipState -Item $Item -StateText $stateTooltipText
             return
         }
 
         $Item.AccessibleName = "__profile_menu_item__"
         $Item.AccessibleDescription = ($chips -join "|")
-        $paddingRight = Get-TrayProfileChipPaddingRight -ChipCount $chips.Count
-        $Item.Padding = New-Object System.Windows.Forms.Padding(0, 0, $paddingRight, 0)
         Set-TrayProfileMenuItemTooltipState -Item $Item -StateText $stateTooltipText
     }
 
@@ -1980,7 +1971,6 @@ public class HotkeyMessageWindow : NativeWindow {
         $headerItem.Tag = "__game_flyout_header__"
         $headerItem.AccessibleName = "__game_flyout_header__"
         $headerItem.AccessibleDescription = Get-GameFlyoutHeaderSummaryChips -ProfileIds $ProfileIds
-        $headerItem.Padding = New-Object System.Windows.Forms.Padding(0, 0, 76, 0)
         $headerItem.Enabled = $false
         $headerItem.BackColor = $script:Colors.BackgroundDark
         $headerItem.ForeColor = $gameColor
@@ -2136,7 +2126,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $script:restoreItem.Enabled = $false
     $script:restoreItem.BackColor = $script:Colors.Background
     $script:restoreItem.ForeColor = $script:Colors.AccentAmber
-    $script:restoreItem.Font = $script:FontMenuRow
+    $script:restoreItem.Font = $script:FontCommandRow
     $script:restoreItem.Image = New-ActionBitmap -Action "Restore" -Color $script:Colors.AccentAmber
     $script:restoreItem.ToolTipText = "Restore the last backup before profile was applied"
     Set-TrayCommandItemVisualState -Item $script:restoreItem -ChipText "RESTORE"
@@ -2148,7 +2138,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $auditItem.Text = "Run System Audit"
     $auditItem.BackColor = $script:Colors.Background
     $auditItem.ForeColor = $script:Colors.AccentBlue
-    $auditItem.Font = $script:FontMenuRow
+    $auditItem.Font = $script:FontCommandRow
     $auditItem.Image = New-ActionBitmap -Action "Audit" -Color $script:Colors.AccentBlue
     $auditItem.ToolTipText = "Scan the current audit scope for optimization issues"
     Set-TrayCommandItemVisualState -Item $auditItem -ChipText "AUDIT"
@@ -2160,7 +2150,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $backgroundLoadItem.Text = "Background Load"
     $backgroundLoadItem.BackColor = $script:Colors.Background
     $backgroundLoadItem.ForeColor = $script:Colors.AccentBlue
-    $backgroundLoadItem.Font = $script:FontMenuRow
+    $backgroundLoadItem.Font = $script:FontCommandRow
     $backgroundLoadItem.Image = New-ActionBitmap -Action "Load" -Color $script:Colors.AccentBlue
     $backgroundLoadItem.ToolTipText = "Show which programs are using the CPU and what computa does about each; changes nothing"
     Set-TrayCommandItemVisualState -Item $backgroundLoadItem -ChipText "LOAD"
@@ -2172,7 +2162,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $reportItem.Text = "Report a Problem..."
     $reportItem.BackColor = $script:Colors.Background
     $reportItem.ForeColor = $script:Colors.AccentBlue
-    $reportItem.Font = $script:FontMenuRow
+    $reportItem.Font = $script:FontCommandRow
     $reportItem.Image = New-ActionBitmap -Action "Report" -Color $script:Colors.AccentBlue
     $reportItem.ToolTipText = "Describe what went wrong and send it to the computa developers"
     Set-TrayCommandItemVisualState -Item $reportItem -ChipText "REPORT"
@@ -2186,7 +2176,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $script:applyPendingItem.Visible = $false
     $script:applyPendingItem.BackColor = $script:Colors.Background
     $script:applyPendingItem.ForeColor = $script:Colors.AccentAmber
-    $script:applyPendingItem.Font = $script:FontMenuRow
+    $script:applyPendingItem.Font = $script:FontCommandRow
     $script:applyPendingItem.Image = New-ActionBitmap -Action "PendingFix" -Color $script:Colors.TextDisabled
     $script:applyPendingItem.ToolTipText = "No verifier-reported pending fixes for the active profile"
     Set-TrayCommandItemVisualState -Item $script:applyPendingItem -ChipText "FIX"
@@ -2200,7 +2190,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $resetDisplayItem.Text = "Reset Display Pipeline..."
     $resetDisplayItem.BackColor = $script:Colors.Background
     $resetDisplayItem.ForeColor = $script:Colors.AccentAmber
-    $resetDisplayItem.Font = $script:FontMenuRow
+    $resetDisplayItem.Font = $script:FontCommandRow
     $resetDisplayItem.Image = New-ActionBitmap -Action "Reset" -Color $script:Colors.AccentAmber
     $resetDisplayItem.ToolTipText = "Advanced recovery: sends Ctrl+Win+Shift+B x2 and may blank monitors for a few seconds."
     Set-TrayCommandItemVisualState -Item $resetDisplayItem -ChipText "RESET"
@@ -2340,7 +2330,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $backupsItem.Text = "Backups ($backupTime)"
     $backupsItem.BackColor = $script:Colors.Background
     $backupsItem.ForeColor = $script:Colors.AccentPurple
-    $backupsItem.Font = $script:FontMenuRow
+    $backupsItem.Font = $script:FontCommandRow
     if ($backupHeaderGameGroups.Count -gt 0 -and (Get-Command New-BackupGameMosaicBitmap -ErrorAction SilentlyContinue)) {
         $backupsItem.Image = New-BackupGameMosaicBitmap -GameGroups @($backupHeaderGameGroups) -Color $script:Colors.AccentPurple -Category "Other"
     }
@@ -2358,7 +2348,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $openBackupsItem.Text = "Open Backups Folder"
     $openBackupsItem.BackColor = $script:Colors.Background
     $openBackupsItem.ForeColor = $script:Colors.Text
-    $openBackupsItem.Font = $script:FontMenuRow
+    $openBackupsItem.Font = $script:FontCommandRow
     $openBackupsItem.Image = New-ActionBitmap -Action "Folder" -Color $script:Colors.AccentPurple
     $openBackupsItem.ToolTipText = "Open the current backups folder"
     Set-TrayCommandItemVisualState -Item $openBackupsItem -ChipText "FOLDER"
@@ -2373,7 +2363,7 @@ public class HotkeyMessageWindow : NativeWindow {
         $noBackupsItem.Enabled = $false
         $noBackupsItem.BackColor = $script:Colors.BackgroundDark
         $noBackupsItem.ForeColor = $script:Colors.TextDisabled
-        $noBackupsItem.Font = $script:FontMenuRow
+        $noBackupsItem.Font = $script:FontCommandRow
         $noBackupsItem.Image = New-ActionBitmap -Action "Backups" -Color $script:Colors.TextDisabled
         $noBackupsItem.ToolTipText = "No backup folders were found in installed or workspace backup locations."
         $backupsItem.DropDownItems.Add($noBackupsItem) | Out-Null
@@ -2388,7 +2378,6 @@ public class HotkeyMessageWindow : NativeWindow {
         $bItem.Font = $script:FontMono
         $bItem.AccessibleName = "__backup_menu_item__"
         $bItem.AccessibleDescription = Get-BackupSourceChipText -Source $backup.Source
-        $bItem.Padding = New-Object System.Windows.Forms.Padding(0, 0, 70, 0)
         $backupProfileId = if ($backup.ProfileId) { "$($backup.ProfileId)" } else { "" }
         $backupProfile = $null
         if (-not [string]::IsNullOrWhiteSpace($backupProfileId)) {
@@ -2517,6 +2506,10 @@ public class HotkeyMessageWindow : NativeWindow {
         $backupsItem.DropDownItems.Add($bItem) | Out-Null
     }
 
+    $backupsItem.Add_DropDownOpening({
+        param($senderItem, $openingArgs)
+        Set-TrayFlyoutWidth -DropDown $senderItem.DropDown
+    })
     $actionsMenu.DropDownItems.Add($backupsItem) | Out-Null
 
     $actionsMenu.DropDownItems.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
@@ -2531,7 +2524,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $quickPanelItem.Text = if ($quickPanelIsVisible) { "Close Quick Panel" } else { "Open Quick Panel" }
     $quickPanelItem.BackColor = $script:Colors.Background
     $quickPanelItem.ForeColor = $script:Colors.AccentGreen
-    $quickPanelItem.Font = $script:FontMenuRow
+    $quickPanelItem.Font = $script:FontCommandRow
     $quickPanelItem.Image = New-ActionBitmap -Action "QuickPanel" -Color $script:Colors.AccentGreen
     $quickPanelItem.ToolTipText = if ($quickPanelIsVisible) {
         "Close the visible floating quick-access panel"
@@ -2587,7 +2580,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $refreshProfilesItem.Text = "Refresh Profiles"
     $refreshProfilesItem.BackColor = $script:Colors.Background
     $refreshProfilesItem.ForeColor = $script:Colors.AccentBlue
-    $refreshProfilesItem.Font = $script:FontMenuRow
+    $refreshProfilesItem.Font = $script:FontCommandRow
     $refreshProfilesItem.Image = New-ActionBitmap -Action "Refresh" -Color $script:Colors.AccentBlue
     $refreshProfilesItem.ToolTipText = "Reload the profile list and user profiles; no profile is applied."
     Set-TrayCommandItemVisualState -Item $refreshProfilesItem -ChipText "REFRESH"
@@ -2601,7 +2594,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $openProfilesItem.Text = "Open Profiles Folder"
     $openProfilesItem.BackColor = $script:Colors.Background
     $openProfilesItem.ForeColor = $script:Colors.TextDim
-    $openProfilesItem.Font = $script:FontMenuRow
+    $openProfilesItem.Font = $script:FontCommandRow
     $openProfilesItem.Image = New-ActionBitmap -Action "Folder" -Color $script:Colors.TextDim
     $openProfilesItem.ToolTipText = "Open user profiles folder in Explorer"
     Set-TrayCommandItemVisualState -Item $openProfilesItem -ChipText "FOLDER"
@@ -2615,7 +2608,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $clearMemoryItem.Text = "Clear Standby List"
     $clearMemoryItem.BackColor = $script:Colors.Background
     $clearMemoryItem.ForeColor = $script:Colors.AccentBlue
-    $clearMemoryItem.Font = $script:FontMenuRow
+    $clearMemoryItem.Font = $script:FontCommandRow
     $clearMemoryItem.Image = New-ActionBitmap -Action "Memory" -Color $script:Colors.AccentBlue
     $clearMemoryItem.ToolTipText = "Requests a standby-memory purge; does not close apps or change profiles"
     Set-TrayCommandItemVisualState -Item $clearMemoryItem -ChipText "MEMORY"
@@ -2726,7 +2719,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $script:startupItem = New-Object System.Windows.Forms.ToolStripMenuItem
     $script:startupItem.BackColor = $script:Colors.Background
     $script:startupItem.ForeColor = $script:Colors.Text
-    $script:startupItem.Font = $script:FontMenuRow
+    $script:startupItem.Font = $script:FontCommandRow
     Set-StartupMenuState -StartupStatus $startupStatus
     $script:startupItem.Add_Click({ Toggle-Startup })
     $settingsMenu.DropDownItems.Add($script:startupItem) | Out-Null
@@ -2737,7 +2730,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $script:notifyToggle.Checked = $script:EnableBalloonNotifications
     $script:notifyToggle.BackColor = $script:Colors.Background
     $script:notifyToggle.ForeColor = $script:Colors.Text
-    $script:notifyToggle.Font = $script:FontMenuRow
+    $script:notifyToggle.Font = $script:FontCommandRow
     $script:notifyToggle.Image = New-ActionBitmap -Action "Toast" -Color $script:Colors.Text
     $script:notifyToggle.ToolTipText = "Toggle themed toast popups; tray hover/status text still updates"
     Set-TrayCommandItemVisualState -Item $script:notifyToggle -ChipText "TOAST"
@@ -2759,7 +2752,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $soundToggle.Checked = $script:TrayConfig.soundEnabled
     $soundToggle.BackColor = $script:Colors.Background
     $soundToggle.ForeColor = $script:Colors.Text
-    $soundToggle.Font = $script:FontMenuRow
+    $soundToggle.Font = $script:FontCommandRow
     $soundToggle.Image = New-ActionBitmap -Action "Sound" -Color $script:Colors.Text
     $soundToggle.ToolTipText = "Toggle tray audio cues; toasts and status text still update"
     Set-TrayCommandItemVisualState -Item $soundToggle -ChipText "AUDIO"
@@ -2781,7 +2774,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $settingsPanelItem.Text = "Open Settings..."
     $settingsPanelItem.BackColor = $script:Colors.Background
     $settingsPanelItem.ForeColor = $script:Colors.Text
-    $settingsPanelItem.Font = $script:FontMenuRow
+    $settingsPanelItem.Font = $script:FontCommandRow
     $settingsPanelItem.Image = New-ActionBitmap -Action "Settings" -Color $script:Colors.Text
     Set-TrayCommandItemVisualState -Item $settingsPanelItem -ChipText "CONFIG"
     $settingsPanelItem.Add_Click({
@@ -2801,7 +2794,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $logItem.Text = "View Tray Log File"
     $logItem.BackColor = $script:Colors.Background
     $logItem.ForeColor = $script:Colors.TextDim
-    $logItem.Font = $script:FontMenuRow
+    $logItem.Font = $script:FontCommandRow
     $logItem.Image = New-ActionBitmap -Action "Log" -Color $script:Colors.TextDim
     $logItem.ToolTipText = "Opens current tray log: $script:LogFile"
     Set-TrayCommandItemVisualState -Item $logItem -ChipText "LOG"
@@ -2813,7 +2806,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $configFolderItem.Text = "Open Tray Settings Folder"
     $configFolderItem.BackColor = $script:Colors.Background
     $configFolderItem.ForeColor = $script:Colors.TextDim
-    $configFolderItem.Font = $script:FontMenuRow
+    $configFolderItem.Font = $script:FontCommandRow
     $configFolderItem.Image = New-ActionBitmap -Action "Folder" -Color $script:Colors.TextDim
     $configFolderItem.ToolTipText = "Opens tray-config.json storage: $(Get-TrayConfigDir)"
     Set-TrayCommandItemVisualState -Item $configFolderItem -ChipText "FOLDER"
@@ -2825,7 +2818,7 @@ public class HotkeyMessageWindow : NativeWindow {
     $runtimeFolderItem.Text = "Open Installed Runtime Folder"
     $runtimeFolderItem.BackColor = $script:Colors.Background
     $runtimeFolderItem.ForeColor = $script:Colors.TextDim
-    $runtimeFolderItem.Font = $script:FontMenuRow
+    $runtimeFolderItem.Font = $script:FontCommandRow
     $runtimeFolderItem.Image = New-ActionBitmap -Action "Folder" -Color $script:Colors.TextDim
     $runtimeFolderItem.ToolTipText = "Opens abso.yaml, installed binaries, backups, and deployed tray assets"
     Set-TrayCommandItemVisualState -Item $runtimeFolderItem -ChipText "RUNTIME"

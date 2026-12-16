@@ -1401,10 +1401,12 @@ def test_tray_menu_renderer_uses_bounded_chip_layout() -> None:
     assert "e.Item.Width - 24" not in renderer_section
     assert "$script:TrayMenuPreferredWidth = 520" in script
     assert "$script:TrayMenuScreenMargin = 48" in script
-    assert "$DropDown.MinimumSize = New-Object System.Drawing.Size($minimumWidth, 0)" in menu_width_section
+    # A fixed minimum leaves an empty strip beside the rows of a narrower flyout.
+    assert "$DropDown.MinimumSize" not in menu_width_section
     assert "$DropDown.MaximumSize = New-Object System.Drawing.Size($widthBudget, 0)" in menu_width_section
     assert "Set-TrayDropDownWidthBudget -DropDown $menu" in menu_creation_section
     assert "Set-TrayDropDownWidthBudget -DropDown $item.DropDown" in menu_creation_section
+    assert "Set-TrayFlyoutWidth -DropDown $senderItem.DropDown" in menu_creation_section
 
 
 def test_profile_launcher_uses_readable_spacing_and_plain_choice_labels() -> None:
@@ -1713,7 +1715,10 @@ def test_tray_action_rows_render_as_command_pills() -> None:
 
     assert '$Item.AccessibleName = "__flyout_command__"' in helper_section
     assert '$Item.AccessibleDescription = if ([string]::IsNullOrWhiteSpace($ChipText)) { "" } else { $ChipText.Trim().ToUpperInvariant() }' in helper_section
-    assert "$Item.Padding = New-Object System.Windows.Forms.Padding(0, 0, $PaddingRight, 0)" in helper_section
+    # FitFlyout owns row widths.
+    assert "$Item.Padding" not in helper_section.split("function Set-TrayGameGroupRowVisualState", 1)[0]
+    assert "$script:FontCommandRow = [DarkThemeRenderer]::ResolveHeroFont(11.6, [System.Drawing.FontStyle]::Regular)" in script
+    assert "Font = $script:FontCommandRow" in actions_section
     assert 'Set-TrayCommandItemVisualState -Item $script:restoreItem -ChipText "RESTORE"' in actions_section
     assert 'Set-TrayCommandItemVisualState -Item $auditItem -ChipText "AUDIT"' in actions_section
     assert 'Set-TrayCommandItemVisualState -Item $backgroundLoadItem -ChipText "LOAD"' in actions_section
@@ -2713,8 +2718,6 @@ def test_profile_menu_rows_render_compact_status_chips() -> None:
     assert "function Set-TrayProfileMenuItemTooltipState" in script
     assert "Native ToolStrip tooltips float over the owner-drawn profile list." in script
     assert '$Item.ToolTipText = ""' in script
-    assert "function Get-TrayProfileChipPaddingRight" in script
-    assert "return [Math]::Min(260, 82 + (($ChipCount - 1) * 72))" in script
     assert "function Set-TrayProfileMenuItemMetadata" in script
     assert '$Item.AccessibleName = "__profile_menu_item__"' in script
     assert "[string]$ExtraChipText = \"\"" in script
@@ -2723,8 +2726,6 @@ def test_profile_menu_rows_render_compact_status_chips() -> None:
     assert "if (-not [string]::IsNullOrWhiteSpace($stateChipText)) { $chips += $stateChipText }" in script
     assert "Set-TrayProfileMenuItemTooltipState -Item $Item -StateText $stateTooltipText" in script
     assert "$Item.AccessibleDescription = ($chips -join \"|\")" in script
-    assert "$paddingRight = Get-TrayProfileChipPaddingRight -ChipCount $chips.Count" in script
-    assert "$Item.Padding = New-Object System.Windows.Forms.Padding(0, 0, $paddingRight, 0)" in script
     assert "Set-TrayProfileMenuItemMetadata -Item $item -ProfileId $favId -Profile $p" in script
     assert 'Set-TrayProfileMenuItemMetadata -Item $item -ProfileId $rId -Profile $p -ExtraChipText "RECENT"' in script
     assert "Set-TrayProfileMenuItemMetadata -Item $item -ProfileId $ProfileId -Profile $p" in script
@@ -2846,7 +2847,6 @@ def test_game_flyouts_have_identity_headers_without_breaking_search() -> None:
     assert '$headerItem.Tag = "__game_flyout_header__"' in script
     assert '$headerItem.AccessibleName = "__game_flyout_header__"' in script
     assert "$headerItem.AccessibleDescription = Get-GameFlyoutHeaderSummaryChips -ProfileIds $ProfileIds" in script
-    assert "$headerItem.Padding = New-Object System.Windows.Forms.Padding(0, 0, 76, 0)" in script
     assert '$headerItem.Text = "$($GroupInfo.Name)  |  $variantLabel"' in script
     assert "$headerItem.Image = New-TrayGameGroupMedallionBitmap -GameGroup $GameGroup -Color $gameColor -Category $Category" in script
     assert "$submenuItem.Image = New-TrayGameGroupMedallionBitmap -GameGroup $gameGroup -Color $submenuGameColor -Category $cat" in script
@@ -3649,7 +3649,7 @@ def test_tray_backup_rows_use_profile_marks_when_manifest_profile_is_known() -> 
     assert "$backupFavoriteBadge = if (Get-Command Test-Favorite -ErrorAction SilentlyContinue)" in backups_section
     assert '$bItem.AccessibleName = "__backup_menu_item__"' in backups_section
     assert "$bItem.AccessibleDescription = Get-BackupSourceChipText -Source $backup.Source" in backups_section
-    assert "$bItem.Padding = New-Object System.Windows.Forms.Padding(0, 0, 70, 0)" in backups_section
+    assert "Set-TrayFlyoutWidth -DropDown $senderItem.DropDown" in backups_section
     assert "New-TrayProfileMenuImage `" in backups_section
     assert "-ProfileId $backupProfileId `" in backups_section
     assert "-ShowSyncBadge $true `" in backups_section

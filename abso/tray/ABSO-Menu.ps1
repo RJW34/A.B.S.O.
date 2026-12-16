@@ -149,7 +149,71 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
 
     private static int GetSafeChipRight(ToolStripItem item)
     {
-        return Math.Max(48, GetSafeItemWidth(item) - 24);
+        return Math.Max(48, GetSafeItemWidth(item) - ChipRightMargin);
+    }
+
+    private const int ChipRightMargin = 24;
+    private const int ChipGap = 4;
+    private const int LabelChipGap = 8;
+
+    private static float FlyoutChipFontSize(string rowName)
+    {
+        if (rowName == "__flyout_command__") return 7.4f;
+        return rowName == "__game_flyout_header__" ? 7.0f : 7.2f;
+    }
+
+    // Used both to draw a flyout row's chip and to size the flyout for it.
+    private static int FlyoutChipWidth(Graphics g, Font font, string rowName, string chip)
+    {
+        int text = (int)Math.Ceiling(g.MeasureString(chip, font).Width);
+        if (rowName == "__flyout_command__") return Math.Max(42, Math.Min(88, text + 12));
+        if (rowName == "__game_flyout_header__") return Math.Max(36, Math.Min(76, text + 12));
+        return Math.Max(42, Math.Min(76, text + 14));
+    }
+
+    // Gives a flyout and all its rows one width: what its widest row needs to
+    // show the whole label and its chips. Left alone, WinForms sizes the popup
+    // from the label text only, knows nothing of the chips painted here, and
+    // never stretches rows to a wider popup. A game's header may shorten its
+    // label, so it asks for headerWidth instead of its full text.
+    public static void FitFlyout(ToolStripDropDown flyout, int headerWidth, int maxWidth)
+    {
+        int width = 0;
+        using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+        {
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            foreach (ToolStripItem item in flyout.Items)
+            {
+                if (!(item is ToolStripMenuItem) || !item.Available) continue;
+                // The stock width covers the icon column and the widest label.
+                int needed = item.GetPreferredSize(Size.Empty).Width - item.Padding.Horizontal;
+                string name = item.AccessibleName;
+                if (name == "__game_flyout_header__")
+                {
+                    needed = Math.Max(needed, headerWidth - flyout.Padding.Right);
+                }
+                else
+                {
+                    int row = flyout.Padding.Left + 4 + (int)Math.Ceiling(g.MeasureString(item.Text, item.Font).Width);
+                    using (Font chipFont = ResolveEyebrowFont(FlyoutChipFontSize(name)))
+                    {
+                        string[] chips = (item.AccessibleDescription ?? "").Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
+                        foreach (string chip in chips) row += FlyoutChipWidth(g, chipFont, name, chip.Trim()) + ChipGap;
+                    }
+                    needed = Math.Max(needed, row + LabelChipGap + ChipRightMargin);
+                }
+                width = Math.Max(width, needed);
+            }
+        }
+        width = Math.Min(width, maxWidth - flyout.Padding.Right);
+        foreach (ToolStripItem item in flyout.Items)
+        {
+            if (!(item is ToolStripMenuItem)) continue;
+            int stock = item.GetPreferredSize(Size.Empty).Width - item.Padding.Horizontal;
+            item.Padding = new Padding(0, 0, Math.Max(0, width - stock), 0);
+        }
+        flyout.MinimumSize = new Size(width + flyout.Padding.Right, 0);
+        flyout.MaximumSize = new Size(maxWidth, 0);
     }
 
     // Semantic chip colors: a badge's meaning picks its tint, never the row's
@@ -740,6 +804,10 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
     protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
     {
         if (TileMenuStrip.IsTile(e.Item)) return;
+        // In the margin right of the chip: the stock place ignores the chip and
+        // put the arrow on top of it.
+        e.ArrowRectangle = new Rectangle(GetSafeItemWidth(e.Item) - ChipRightMargin + 4, 0, ChipRightMargin - 8, e.Item.Height);
+        e.ArrowColor = TextMist;
         base.OnRenderArrow(e);
     }
 
@@ -1225,10 +1293,9 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
 
                 if (hasChip)
                 {
-                    using (var chipMeasureFont = ResolveEyebrowFont(7.4f))
+                    using (var chipMeasureFont = ResolveEyebrowFont(FlyoutChipFontSize(e.Item.AccessibleName)))
                     {
-                        SizeF chipSize = e.Graphics.MeasureString(chip, chipMeasureFont);
-                        int chipWidth = Math.Max(42, Math.Min(88, (int)Math.Ceiling(chipSize.Width) + 12));
+                        int chipWidth = FlyoutChipWidth(e.Graphics, chipMeasureFont, e.Item.AccessibleName, chip);
                         int chipX = chipRight - chipWidth;
                         if (chipX > textRect.X + 68)
                         {
@@ -1239,7 +1306,7 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
 
                 Rectangle labelRect = chipRect.IsEmpty
                     ? new Rectangle(textRect.X, 0, textRect.Width, e.Item.Height)
-                    : new Rectangle(textRect.X, 0, Math.Max(18, chipRect.X - textRect.X - 8), e.Item.Height);
+                    : new Rectangle(textRect.X, 0, Math.Max(18, chipRect.X - textRect.X - LabelChipGap), e.Item.Height);
                 // Top-level command rows speak the SAME voice as every other
                 // content row (item font, paper, original case) — the old
                 // mono-caps treatment made them read as a third text system.
@@ -1256,7 +1323,7 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
                 if (!chipRect.IsEmpty)
                 {
                     Color tint = ChipTint(chip, e.Item.ForeColor);
-                    using (var chipFont = ResolveEyebrowFont(7.4f))
+                    using (var chipFont = ResolveEyebrowFont(FlyoutChipFontSize(e.Item.AccessibleName)))
                     {
                         DrawInstrumentChip(e.Graphics, chipFont, chipRect, chip.ToUpperInvariant(), tint, 118);
                     }
@@ -1403,7 +1470,7 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
                     e.Graphics.FillRectangle(headerBack, -4, -2, GetSafeItemWidth(e.Item) + 8, e.Item.Height + 4);
                 }
 
-                using (var chipFont = ResolveEyebrowFont(7.0f))
+                using (var chipFont = ResolveEyebrowFont(FlyoutChipFontSize(e.Item.AccessibleName)))
                 using (var chipTextBrush = new SolidBrush(Color.FromArgb(230, 228, 246, 242)))
                 using (var chipFormat = new StringFormat())
                 {
@@ -1416,8 +1483,7 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
                     {
                         string chip = chips[i].Trim();
                         if (string.IsNullOrWhiteSpace(chip)) continue;
-                        SizeF chipSize = e.Graphics.MeasureString(chip, chipFont);
-                        int chipWidth = Math.Max(36, Math.Min(76, (int)Math.Ceiling(chipSize.Width) + 12));
+                        int chipWidth = FlyoutChipWidth(e.Graphics, chipFont, e.Item.AccessibleName, chip);
                         int chipX = chipRight - chipWidth;
                         if (chipX <= textRect.X + 86) continue;
 
@@ -1459,14 +1525,13 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
                 int chipRight = GetSafeChipRight(e.Item);
                 if (hasChip)
                 {
-                    using (var chipMeasureFont = ResolveEyebrowFont(7.2f))
+                    using (var chipMeasureFont = ResolveEyebrowFont(FlyoutChipFontSize(e.Item.AccessibleName)))
                     {
                         for (int i = chips.Length - 1; i >= 0; i--)
                         {
                             string chip = chips[i].Trim();
                             if (string.IsNullOrWhiteSpace(chip)) continue;
-                            SizeF chipSize = e.Graphics.MeasureString(chip, chipMeasureFont);
-                            int chipWidth = Math.Max(42, Math.Min(76, (int)Math.Ceiling(chipSize.Width) + 14));
+                            int chipWidth = FlyoutChipWidth(e.Graphics, chipMeasureFont, e.Item.AccessibleName, chip);
                             int chipX = chipRight - chipWidth;
                             if (chipX <= textRect.X + 18) continue;
                             chipRight = chipX - 4;
@@ -1501,7 +1566,7 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
                     int chipFillAlpha = isActiveProfileChip ? 72 + (int)(chipWave * 24) : 62;
                     int chipFadeAlpha = isActiveProfileChip ? 26 + (int)(chipWave * 16) : 22;
                     int chipEdgeAlpha = isActiveProfileChip ? 105 + (int)(chipWave * 70) : 90;
-                    using (var chipFont = ResolveEyebrowFont(7.2f))
+                    using (var chipFont = ResolveEyebrowFont(FlyoutChipFontSize(e.Item.AccessibleName)))
                     using (var chipTextBrush = new SolidBrush(Color.FromArgb(230, 228, 246, 242)))
                     using (var chipFormat = new StringFormat())
                     {
@@ -1514,8 +1579,7 @@ public class DarkThemeRenderer : ToolStripProfessionalRenderer
                         {
                             string chip = chips[i].Trim();
                             if (string.IsNullOrWhiteSpace(chip)) continue;
-                            SizeF chipSize = e.Graphics.MeasureString(chip, chipFont);
-                            int chipWidth = Math.Max(42, Math.Min(76, (int)Math.Ceiling(chipSize.Width) + 14));
+                            int chipWidth = FlyoutChipWidth(e.Graphics, chipFont, e.Item.AccessibleName, chip);
                             int chipX = chipRight - chipWidth;
                             if (chipX <= textRect.X + 18) continue;
                             Rectangle chipRect = new Rectangle(
@@ -2071,6 +2135,9 @@ $script:FontHero    = [DarkThemeRenderer]::ResolveHeroFont(13.0, [System.Drawing
 # Content rows speak the Bahnschrift display voice (Segoe fallback via the
 # resolver) — plain Segoe rows were what kept the menu looking stock-Windows.
 $script:FontMenuRow = [DarkThemeRenderer]::ResolveHeroFont(10.6, [System.Drawing.FontStyle]::Regular)
+# The Actions and Settings flyouts are plain lists of commands, read at a
+# glance, so their rows are a step larger than the other content rows.
+$script:FontCommandRow = [DarkThemeRenderer]::ResolveHeroFont(11.6, [System.Drawing.FontStyle]::Regular)
 $script:FontMenuRowBold = [DarkThemeRenderer]::ResolveHeroFont(10.6, [System.Drawing.FontStyle]::Bold)
 $script:FontSectionHeader = [DarkThemeRenderer]::ResolveEyebrowFont(9.8)
 $script:FontCategoryHeader = [DarkThemeRenderer]::ResolveEyebrowFont(10.8)
@@ -2135,15 +2202,13 @@ function Set-MenuItemImageSafe {
 function Set-TrayCommandItemVisualState {
     param(
         [System.Windows.Forms.ToolStripMenuItem]$Item,
-        [AllowNull()][string]$ChipText,
-        [int]$PaddingRight = 64
+        [AllowNull()][string]$ChipText
     )
 
     if (-not $Item) { return }
 
     $Item.AccessibleName = "__flyout_command__"
     $Item.AccessibleDescription = if ([string]::IsNullOrWhiteSpace($ChipText)) { "" } else { $ChipText.Trim().ToUpperInvariant() }
-    $Item.Padding = New-Object System.Windows.Forms.Padding(0, 0, $PaddingRight, 0)
 }
 
 function Set-TrayGameGroupRowVisualState {
@@ -2175,10 +2240,16 @@ function Set-TrayDropDownWidthBudget {
     if (-not $DropDown) { return }
 
     $widthBudget = Get-TrayMenuWidthBudget
-    $minimumWidth = [int]$script:TrayMenuMinimumWidth
-    $DropDown.MinimumSize = New-Object System.Drawing.Size($minimumWidth, 0)
     $DropDown.MaximumSize = New-Object System.Drawing.Size($widthBudget, 0)
     $DropDown.AutoSize = $true
+}
+
+function Set-TrayFlyoutWidth {
+    # Runs each time a flyout opens, because labels and chips change.
+    param([System.Windows.Forms.ToolStripDropDown]$DropDown)
+
+    if (-not $DropDown -or -not ("DarkThemeRenderer" -as [type])) { return }
+    [DarkThemeRenderer]::FitFlyout($DropDown, [int]$script:TrayMenuMinimumWidth, (Get-TrayMenuWidthBudget))
 }
 
 function Get-TraySubmenuDropDownDirection {

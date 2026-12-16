@@ -6,14 +6,14 @@ Renders the tray's real UI code to PNG files without touching the live tray.
 Tray visuals must be looked at before they ship, and the live tray is an
 elevated process that cannot be driven from a normal session. This tool runs a
 patched copy of abso\tray in a temp sandbox and saves each surface as an image:
-the main menu, some game flyouts, the Actions flyout, the quick panel, toasts,
-the settings window and the Background Load panel (with fixed sample data).
+the main menu, some game flyouts, the Actions, Backups and Settings flyouts, the
+quick panel, toasts, the settings window and the Background Load panel (with fixed sample data).
 
 The sandboxed copy differs from the real tray in these ways only:
 - no elevation and its own mutex name, so it starts beside the live tray;
 - LOCALAPPDATA, APPDATA and TEMP point into the sandbox, which is seeded with
-  copies of this user's tray-config.json, active-profile state, catalog cache
-  and game logos, so nothing of the real install is written;
+  copies of this user's tray-config.json, active-profile state, catalog cache,
+  newest backup manifests and game logos, so nothing of the real install is written;
 - no backend process is ever started, no hotkeys are registered, no timers for
   game watching run, no sounds play, and the tray icon is never shown;
 - windows are drawn with zero opacity, so nothing appears on screen, and a
@@ -81,6 +81,11 @@ if (Test-Path $realState) {
 }
 $realCache = Join-Path $realAppRoot "abso\tray\profile-catalog-cache.json"
 if (Test-Path $realCache) { Copy-Item $realCache (Join-Path $trayCopy "profile-catalog-cache.json") -Force }
+foreach ($backup in @(Get-ChildItem (Join-Path $realAppRoot "backups") -Directory -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 5)) {
+    # The menu reads only a backup's name and manifest.
+    $backupCopy = New-Item -ItemType Directory -Force -Path (Join-Path $sandboxLocal "AdaptiveBattleStationOptimizer\backups\$($backup.Name)")
+    Copy-Item (Join-Path $backup.FullName "manifest.json") $backupCopy.FullName -ErrorAction SilentlyContinue
+}
 
 # The tray resolves some folders through the .NET API instead of the environment,
 # which the redirect below cannot reach. Rewrite those calls in every sandboxed
@@ -382,7 +387,20 @@ function Invoke-TrayPreviewCapture {
         Save-PreviewControlImage -Control $actions.DropDown -Name "07-actions-flyout"
         Save-PreviewMenuWithFlyout -Menu $Menu -Flyout $actions.DropDown -Name "07c-menu-with-actions-flyout"
         Write-PreviewLog ("   actions flyout: opens {0} at {1} against its square at {2}" -f $actions.DropDownDirection, $actions.DropDown.Bounds, $Menu.RectangleToScreen($actions.Bounds))
+        $backups = @($actions.DropDownItems | Where-Object { $_.Text -like "Backups (*" })[0]
+        $backups.DropDown.Opacity = 0
+        $backups.ShowDropDown()
+        & $pump
+        Save-PreviewControlImage -Control $backups.DropDown -Name "07b-backups-flyout"
+        $backups.HideDropDown()
         $actions.HideDropDown()
+        $settings = @($Menu.Items | Where-Object { $_ -is [System.Windows.Forms.ToolStripMenuItem] -and $_.Text -eq "Settings" })[0]
+        $settings.DropDown.Opacity = 0
+        $settings.Select()
+        $settings.ShowDropDown()
+        & $pump
+        Save-PreviewControlImage -Control $settings.DropDown -Name "07d-settings-flyout"
+        $settings.HideDropDown()
         $Menu.Close()
         & $pump
     }

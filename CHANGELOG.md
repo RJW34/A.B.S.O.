@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- The tray's Actions and Settings lists use slightly larger text.
+
+### Fixed
+- Tray lists no longer open wider than their rows, with an empty strip on the
+  right; long backup names and game headers are cut short less often, and the
+  Backups arrow no longer sits on top of its badge.
+
 ## [1.4.1] - 2026-12-16
 
 ### Fixed
