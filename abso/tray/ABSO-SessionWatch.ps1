@@ -1511,9 +1511,7 @@ function Complete-BootAutoUpdateStage {
         $status = [string]$payload.status
         $latestVer = [string]$payload.latest_version
         switch ($status) {
-            "already_checked_this_boot" {
-                Write-TrayLog "AutoUpdate: already checked during this Windows boot"
-            }
+            "checked_recently" {}
             "up_to_date" {
                 Write-TrayLog "AutoUpdate: up to date (v$($payload.installed_version))"
             }
@@ -1528,15 +1526,15 @@ function Complete-BootAutoUpdateStage {
             "ready_to_install" {
                 $installerPath = [string]$payload.installer_path
                 $isInstalled = Test-TrayInstalledRuntime
-                $isBusy = [bool]$script:MutatingOperationInProgress -or (-not [string]::IsNullOrWhiteSpace([string]$script:lastDetectedGame))
+                $isBusy = Test-AutoUpdateMustWait
                 if ($isInstalled -and -not $isBusy) {
                     $null = Invoke-VerifiedInstallerHandoff -InstallerPath $installerPath -LatestVersion $latestVer
                 }
                 else {
-                    $reason = if (-not $isInstalled) { "non-installed runtime" } else { "active session/mutation" }
+                    $reason = if (-not $isInstalled) { "non-installed runtime" } else { "game or profile change in progress" }
                     Write-TrayLog "AutoUpdate: v$latestVer verified and staged, deferring install ($reason)" -Level "INFO"
                     try {
-                        Show-Notification -Title "computa Update Ready" -Message "v$latestVer is verified and ready. Restart tray or run 'computa update' to install." -Type "Info"
+                        Show-Notification -Title "computa Update Ready" -Message "v$latestVer is downloaded and installs by itself later, when no game is running." -Type "Info"
                     } catch {}
                 }
             }
@@ -1557,7 +1555,27 @@ function Complete-BootAutoUpdateStage {
     }
 }
 
+function Test-AutoUpdateMustWait {
+    <#
+    .SYNOPSIS
+    $true while installing would disturb something: a profile change, or any
+    game computa has a profile for. The installer restarts the tray.
+    #>
+    if ($script:MutatingOperationInProgress) { return $true }
+    # Desktop profiles list browsers and editors; those are not games.
+    $notGames = @("brave", "chrome", "firefox", "msedge", "msedgewebview2", "code", "devenv", "idea64", "windowsterminal")
+    $names = @($script:Profiles.Values | ForEach-Object { @($_.Exes) } |
+        ForEach-Object { "$_" -replace '(?i)\.exe$', '' } |
+        Where-Object { $_ -and $notGames -notcontains $_.ToLowerInvariant() } | Sort-Object -Unique)
+    if ($names.Count -eq 0) { return $false }
+    $procs = @(Get-Process -Name $names -ErrorAction SilentlyContinue)
+    foreach ($p in $procs) { try { $p.Dispose() } catch {} }
+    return ($procs.Count -gt 0)
+}
+
 function Start-BootAutoUpdateStageProcess {
+    # No check (and so no process start or download) while a game is up.
+    if (Test-AutoUpdateMustWait) { return }
     if (-not $script:PythonExe -or -not (Test-Path -LiteralPath $script:PythonExe)) {
         return
     }
@@ -1605,7 +1623,6 @@ function Start-BootAutoUpdateStageProcess {
             }
         })
         $script:AutoUpdatePollTimer.Start()
-        Write-TrayLog "AutoUpdate: started background boot-time update check"
     }
     catch {
         Write-TrayLog "AutoUpdate: failed to start background check: $($_.Exception.Message)" -Level "WARN"
@@ -1637,10 +1654,6 @@ function Start-BootAutoUpdateCheck {
     if ($script:AutoUpdateCheckedThisProcess) { return }
     $script:AutoUpdateCheckedThisProcess = $true
 
-    if (-not [string]::IsNullOrWhiteSpace($RestartToken)) {
-        Write-TrayLog "AutoUpdate: skipped on explicit tray restart"
-        return
-    }
     if ($script:TrayConfig -and $script:TrayConfig.ContainsKey("autoUpdate") -and $script:TrayConfig.autoUpdate -eq $false) {
         Write-TrayLog "AutoUpdate: disabled in tray-config.json"
         return
@@ -1648,6 +1661,16 @@ function Start-BootAutoUpdateCheck {
     # Non-blocking 8-second post-startup delay so cold start stays fast and
     # post-boot network interfaces finish initializing before querying GitHub.
     Start-BootAutoUpdateDelay -DelayMs 8000
+    # A tray left running for days still picks up new releases. The backend
+    # limits how often this reaches GitHub.
+    if (Test-TrayInstalledRuntime) {
+        $script:AutoUpdateRepeatTimer = New-Object System.Windows.Forms.Timer
+        $script:AutoUpdateRepeatTimer.Interval = 3600000
+        $script:AutoUpdateRepeatTimer.Add_Tick({
+            if (-not $script:AutoUpdateProcess) { Start-BootAutoUpdateStageProcess }
+        })
+        $script:AutoUpdateRepeatTimer.Start()
+    }
 }
 
 

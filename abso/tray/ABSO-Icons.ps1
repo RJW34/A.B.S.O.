@@ -3435,6 +3435,24 @@ function New-ActionBitmap {
 
             $g.FillEllipse($highlightBrush, 5, 4, 5, 2)
         }
+        "Report" {
+            # Report a problem: a speech bubble with an exclamation mark.
+            $g.FillEllipse($glowBrush, 1, 1, 14, 14)
+
+            $bubbleBrush = New-Object System.Drawing.SolidBrush($Color)
+            $g.FillRectangle($bubbleBrush, [float]2.0, [float]3.0, [float]12.0, [float]8.0)
+            $g.FillPolygon($bubbleBrush, [System.Drawing.PointF[]]@(
+                (New-Object System.Drawing.PointF(4.0, 11.0)),
+                (New-Object System.Drawing.PointF(7.5, 11.0)),
+                (New-Object System.Drawing.PointF(4.0, 14.0))
+            ))
+            $bubbleBrush.Dispose()
+
+            $markBrush = New-Object System.Drawing.SolidBrush($darker)
+            $g.FillRectangle($markBrush, [float]7.2, [float]4.2, [float]1.8, [float]3.6)
+            $g.FillRectangle($markBrush, [float]7.2, [float]8.6, [float]1.8, [float]1.6)
+            $markBrush.Dispose()
+        }
         "Load" {
             # Background load: three meter bars of rising height on a baseline.
             $g.FillEllipse($glowBrush, 1, 1, 14, 14)

@@ -434,6 +434,19 @@ function Invoke-TrayPreviewCapture {
         }
     }
 
+    Invoke-PreviewStep "report problem panel" {
+        Show-ReportProblemPanel -Opacity 0
+        & $pump
+        Save-PreviewControlImage -Control $script:ReportPanelForm -Name "09-report-problem-empty"
+        $script:ReportPanelState.Input.Text = "Picked the Overwatch profile and my second monitor went black for a few seconds. AMD 7800 XT."
+        $script:ReportPanelState.Status.ForeColor = $script:Colors.AccentAmber
+        $script:ReportPanelState.Status.Text = "Not sent. Couldn't reach the report service. Your report is saved as report-20261216-143205.txt."
+        & $pump
+        Save-PreviewControlImage -Control $script:ReportPanelForm -Name "09-report-problem-failed"
+        $script:ReportPanelForm.Close()
+        & $pump
+    }
+
     Invoke-PreviewStep "footer load cue" {
         $Menu.Opacity = 0
         $Menu.Show((New-Object System.Drawing.Point(60, 60)))

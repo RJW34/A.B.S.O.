@@ -8,6 +8,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-16
+
+### Added
+- **Report a Problem** (tray -> Actions, or `computa feedback "..."`): describe
+  a problem in your own words; it is sent to the developers with your hardware
+  details and recent tray log, user name removed.
+- **Brawl Online** and **Melee Unlocked** config handlers for user YAML
+  profiles (examples in `docs/examples/user-profiles/`).
+
+### Fixed
+- **Auto-update now reaches PCs that are never restarted.** It checks every few
+  hours instead of once per Windows boot (with Fast Startup, "Shut down" is not
+  a new boot).
+- **Updates no longer install while a game is running.**
+- Setup no longer claims that uninstalling undoes everything: NVIDIA driver
+  settings and removed Windows updates are not restored.
+- Removing a Windows update during setup is now off unless you tick it, and the
+  unticked box no longer looks ticked.
+
+### Upgrading
+From 1.2.0 or older, download and run `computa-setup.exe` once; those versions
+cannot update themselves. Leave "Run first-time setup now" ticked.
+
 ## [1.3.1] - 2026-12-10
 
 ### Changed

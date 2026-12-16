@@ -224,6 +224,32 @@ function New-Eyebrow {
     $label
 }
 
+# One checkbox drawing for the option rows and the survey lists.
+function Write-PhosphorBox {
+    param([System.Drawing.Graphics]$Graphics, [int]$X, [int]$Y, [int]$Size, [bool]$Checked)
+    if ($Checked) {
+        $fillBrush = New-Object System.Drawing.SolidBrush($Signal)
+        $Graphics.FillRectangle($fillBrush, $X, $Y, $Size, $Size)
+        $fillBrush.Dispose()
+        $oldSmoothing = $Graphics.SmoothingMode
+        $Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $checkPen = New-Object System.Drawing.Pen($Ink0, [single]([math]::Max(1.5, $Size / 8.0)))
+        $points = @(
+            (New-Object System.Drawing.PointF(($X + $Size * 0.22), ($Y + $Size * 0.52))),
+            (New-Object System.Drawing.PointF(($X + $Size * 0.42), ($Y + $Size * 0.74))),
+            (New-Object System.Drawing.PointF(($X + $Size * 0.80), ($Y + $Size * 0.28)))
+        )
+        $Graphics.DrawLines($checkPen, $points)
+        $checkPen.Dispose()
+        $Graphics.SmoothingMode = $oldSmoothing
+    }
+    else {
+        $boxPen = New-Object System.Drawing.Pen($Mist, 1)
+        $Graphics.DrawRectangle($boxPen, $X, $Y, $Size - 1, $Size - 1)
+        $boxPen.Dispose()
+    }
+}
+
 function New-OptionRow {
     param(
         [System.Windows.Forms.Control]$Parent,
@@ -242,6 +268,17 @@ function New-OptionRow {
     $check.Checked = $Checked
     $check.AutoSize = $false
     $check.SetBounds($PadX, $Y, $ContentW, (S 22))
+    # The stock flat box fills itself with a light tint when unticked, which
+    # reads as ticked on this background, so paint over it.
+    $check.Add_Paint({
+        param($sender, $e)
+        $size = S 13
+        $boxY = [int](($sender.Height - $size) / 2)
+        $backBrush = New-Object System.Drawing.SolidBrush($Ink0)
+        $e.Graphics.FillRectangle($backBrush, 0, ($boxY - 1), ($size + 1), ($size + 2))
+        $backBrush.Dispose()
+        Write-PhosphorBox -Graphics $e.Graphics -X 0 -Y $boxY -Size $size -Checked $sender.Checked
+    })
     $Parent.Controls.Add($check)
     $subX = $PadX + (S 22)
     $subLabel = New-UiLabel -Parent $Parent -Text $Sub -Font $FontSub -Color $Mist -X $subX -Y ($Y + (S 22)) -Width ($ContentW - (S 22))
@@ -295,7 +332,7 @@ $form.Add_HandleCreated({
 
 # Header (shared by every page)
 New-UiLabel -Parent $form -Text "computa" -Font $FontWordmark -Color $Paper -X $PadX -Y (S 16) -Width $ContentW | Out-Null
-New-UiLabel -Parent $form -Text "per-game Windows optimization, with a backup of everything it touches" -Font $FontSub -Color $Mist -X $PadX -Y (S 48) -Width $ContentW | Out-Null
+New-UiLabel -Parent $form -Text "per-game Windows optimization, with your Windows settings backed up" -Font $FontSub -Color $Mist -X $PadX -Y (S 48) -Width $ContentW | Out-Null
 $headerRule = New-Object System.Windows.Forms.Panel
 $headerRule.BackColor = $Ink600
 $headerRule.SetBounds($PadX, (S 74), $ContentW, 1)
@@ -339,14 +376,14 @@ $y = $lblPcNotes.Bottom + (S 12)
 New-Eyebrow -Parent $pageOptions -Text "Setup options" -Y $y | Out-Null
 $y += S 22
 
-$rowSnapshot = New-OptionRow -Parent $pageOptions -Title "Keep a safety snapshot of this PC's settings (recommended)" -Sub "Records everything computa could ever touch, exactly as it is right now. One click puts it all back." -Checked $true -Y $y -TitleColor $Paper
+$rowSnapshot = New-OptionRow -Parent $pageOptions -Title "Keep a safety snapshot of this PC's settings (recommended)" -Sub "Records your Windows settings as they are now, so uninstalling can put them back. NVIDIA driver settings can't be restored." -Checked $true -Y $y -TitleColor $Paper
 $y = $rowSnapshot.Bottom + (S 10)
 
 $rowTray = New-OptionRow -Parent $pageOptions -Title "Start the computa tray with Windows" -Sub "A small icon by the clock for switching game profiles. No windows, no popups." -Checked (-not $SafeDefaults) -Y $y -TitleColor $Paper
 $y = $rowTray.Bottom + (S 10)
 
 # Problematic-update row: hidden until the preflight actually finds one.
-$rowKb = New-OptionRow -Parent $pageOptions -Title " " -Sub " " -Checked (-not $SafeDefaults) -Y $y -TitleColor $Warning
+$rowKb = New-OptionRow -Parent $pageOptions -Title " " -Sub " " -Checked $false -Y $y -TitleColor $Warning
 $rowKb.Check.Visible = $false
 $rowKb.Sub.Visible = $false
 $script:PlanKbIds = @()
@@ -434,27 +471,7 @@ function New-PhosphorCheckList {
         $boxX = $e.Bounds.X + (S 6)
         $boxY = $e.Bounds.Y + [int](($e.Bounds.Height - $boxSize) / 2)
         $isChecked = ($e.Index -lt $sender.Tag.Checked.Count) -and $sender.Tag.Checked[$e.Index]
-        if ($isChecked) {
-            $fillBrush = New-Object System.Drawing.SolidBrush($Signal)
-            $e.Graphics.FillRectangle($fillBrush, $boxX, $boxY, $boxSize, $boxSize)
-            $fillBrush.Dispose()
-            $oldSmoothing = $e.Graphics.SmoothingMode
-            $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-            $checkPen = New-Object System.Drawing.Pen($Ink0, [single]([math]::Max(1.5, $boxSize / 8.0)))
-            $points = @(
-                (New-Object System.Drawing.PointF(($boxX + $boxSize * 0.22), ($boxY + $boxSize * 0.52))),
-                (New-Object System.Drawing.PointF(($boxX + $boxSize * 0.42), ($boxY + $boxSize * 0.74))),
-                (New-Object System.Drawing.PointF(($boxX + $boxSize * 0.80), ($boxY + $boxSize * 0.28)))
-            )
-            $e.Graphics.DrawLines($checkPen, $points)
-            $checkPen.Dispose()
-            $e.Graphics.SmoothingMode = $oldSmoothing
-        }
-        else {
-            $boxPen = New-Object System.Drawing.Pen($Mist, 1)
-            $e.Graphics.DrawRectangle($boxPen, $boxX, $boxY, $boxSize - 1, $boxSize - 1)
-            $boxPen.Dispose()
-        }
+        Write-PhosphorBox -Graphics $e.Graphics -X $boxX -Y $boxY -Size $boxSize -Checked $isChecked
 
         $textX = $boxX + $boxSize + (S 8)
         $textRight = $e.Bounds.Right
@@ -602,7 +619,7 @@ $lblDonePath.AutoSize = $false
 $lblDonePath.AutoEllipsis = $true
 $lblDonePath.SetBounds($PadX, ($lblDoneReboot.Bottom + (S 4)), $ContentW, (S 18))
 $pageDone.Controls.Add($lblDonePath)
-$lblDoneUndo = New-UiLabel -Parent $pageDone -Text "Changed your mind later? Uninstall from Windows Settings, or run 'computa uninstall' - the snapshot from today puts everything back the way it was." -Font $FontSub -Color $Mist -X $PadX -Y ($lblDonePath.Bottom + (S 4)) -Width $ContentW
+$lblDoneUndo = New-UiLabel -Parent $pageDone -Text " " -Font $FontSub -Color $Mist -X $PadX -Y ($lblDonePath.Bottom + (S 4)) -Width $ContentW -Height (S 48)
 
 $doneButtonY = $pageH - (S 52)
 $btnOpenTray = New-InstallerButton -Parent $pageDone -Text "Open the tray now" -X ($PadX + $ContentW - (S 170)) -Y $doneButtonY -Width (S 170) -Primary $true
@@ -663,7 +680,7 @@ function Apply-PlanToUi {
         $first = $Plan.problematic_kbs[0]
         $idText = $script:PlanKbIds -join ", "
         $rowKb.Check.Text = "Remove a Windows update known to cause problems ($idText)"
-        $rowKb.Sub.Text = "$($first.affected) Removing it needs a restart later."
+        $rowKb.Sub.Text = "$($first.affected) Removing it needs a restart, and uninstalling computa won't bring it back."
         $rowKb.Sub.Height = Measure-WrapHeight $rowKb.Sub.Text $FontSub ($ContentW - (S 22))
         $rowKb.Check.Visible = $true
         $rowKb.Sub.Visible = $true
@@ -805,6 +822,12 @@ function Show-DonePage {
             $lblDoneReboot.Text = "One thing to know: a restart is needed to finish ($($done.reboot_reasons -join ', ')). No rush - Windows will pick it up on your next reboot."
         }
         $lblDonePath.Text = "Installed at: $script:InstallRoot"
+        $lblDoneUndo.Text = if ($done.baseline_backup_id) {
+            "Changed your mind? Uninstalling restores your Windows settings from today's snapshot. NVIDIA driver settings and removed Windows updates are not undone."
+        }
+        else {
+            "No safety snapshot was taken, so uninstalling leaves your settings as they are."
+        }
         $btnOpenTray.Visible = $true
     }
     else {

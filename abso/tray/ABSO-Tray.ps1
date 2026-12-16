@@ -852,7 +852,7 @@ function Sync-TrayBackendProfileState {
 }
 
 # The release version, the same as abso/__version__.py (a test holds them equal).
-$script:AppVersion = "1.3.1"
+$script:AppVersion = "1.4.0"
 
 Write-TrayLog "ABSO backend resolved: $(Get-AbsoBackendCommandLine -CommandArgs @('--version'))"
 
@@ -2166,6 +2166,18 @@ public class HotkeyMessageWindow : NativeWindow {
     Set-TrayCommandItemVisualState -Item $backgroundLoadItem -ChipText "LOAD"
     $backgroundLoadItem.Add_Click({ Show-BackgroundLoadPanel })
     $actionsMenu.DropDownItems.Add($backgroundLoadItem) | Out-Null
+
+    # Report a problem (the user's words plus scrubbed PC details, sent to us)
+    $reportItem = New-Object System.Windows.Forms.ToolStripMenuItem
+    $reportItem.Text = "Report a Problem..."
+    $reportItem.BackColor = $script:Colors.Background
+    $reportItem.ForeColor = $script:Colors.AccentBlue
+    $reportItem.Font = $script:FontMenuRow
+    $reportItem.Image = New-ActionBitmap -Action "Report" -Color $script:Colors.AccentBlue
+    $reportItem.ToolTipText = "Describe what went wrong and send it to the computa developers"
+    Set-TrayCommandItemVisualState -Item $reportItem -ChipText "REPORT"
+    $reportItem.Add_Click({ Show-ReportProblemPanel })
+    $actionsMenu.DropDownItems.Add($reportItem) | Out-Null
 
     # Apply Pending Fixes - targeted verifier remediation, not a full profile apply.
     $script:applyPendingItem = New-Object System.Windows.Forms.ToolStripMenuItem

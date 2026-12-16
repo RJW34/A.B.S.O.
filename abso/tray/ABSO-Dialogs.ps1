@@ -1983,3 +1983,189 @@ function Show-BackgroundLoadPanel {
     } catch {}
 }
 
+function Start-ReportBackend {
+    <#
+    .SYNOPSIS
+    Runs `computa feedback` in the background for the report window; the form's
+    timer picks up the result.
+    #>
+    param([Parameter(Mandatory = $true)][ValidateSet("send", "preview")][string]$Mode)
+
+    $state = $script:ReportPanelState
+    $state.Mode = $Mode
+    $state.OutFile = [System.IO.Path]::GetTempFileName()
+    $state.ErrFile = [System.IO.Path]::GetTempFileName()
+    $cmdArgs = @("feedback", "--preview")
+    if ($Mode -eq "send") {
+        $state.MessageFile = [System.IO.Path]::GetTempFileName()
+        [System.IO.File]::WriteAllText($state.MessageFile, $state.Input.Text, (New-Object System.Text.UTF8Encoding($false)))
+        $cmdArgs = @("feedback", "--message-file", "`"$($state.MessageFile)`"", "--json")
+    }
+    $state.Proc = Start-Process -FilePath $script:PythonExe `
+        -ArgumentList (Get-AbsoBackendArgs -CommandArgs $cmdArgs) `
+        -NoNewWindow -PassThru -WorkingDirectory $script:ProjectRoot `
+        -RedirectStandardOutput $state.OutFile -RedirectStandardError $state.ErrFile
+    # PS 5.1: cache the handle now or the process object forgets its exit state.
+    $null = $state.Proc.Handle
+    $state.Send.Enabled = $false
+    $state.Preview.Enabled = $false
+    $state.Status.ForeColor = $script:Colors.TextDim
+    $state.Status.Text = if ($Mode -eq "send") { "Sending..." } else { "Gathering the details..." }
+    $state.Timer.Start()
+}
+
+function Complete-ReportBackend {
+    $state = $script:ReportPanelState
+    if (-not $state -or -not $state.Proc -or -not $state.Proc.HasExited) { return }
+    $state.Timer.Stop()
+    $state.Proc = $null
+    $state.Preview.Enabled = $true
+    $state.Send.Enabled = $true
+
+    if ($state.Mode -eq "preview") {
+        $state.Status.Text = ""
+        Start-Process -FilePath "notepad.exe" -ArgumentList "`"$($state.OutFile)`""
+        return
+    }
+
+    $result = $null
+    try {
+        $result = (Get-Content -LiteralPath $state.OutFile -Raw -Encoding UTF8 | ConvertFrom-Json).data
+    }
+    catch {
+        Write-TrayLog "Report: unreadable backend reply: $($_.Exception.Message)" -Level "WARN"
+    }
+    Remove-Item -LiteralPath $state.MessageFile, $state.OutFile, $state.ErrFile -Force -ErrorAction SilentlyContinue
+    if ($result -and $result.sent) {
+        $state.Status.ForeColor = $script:Colors.AccentGreen
+        $state.Status.Text = "Sent. Thank you."
+        $state.Input.Clear()
+        Write-TrayLog "Report: sent" -Level "INFO"
+    }
+    else {
+        $state.Status.ForeColor = $script:Colors.AccentAmber
+        if ($result) {
+            # The full path is too long for the window, so show the file itself.
+            $state.Status.Text = "Not sent. $($result.reason) Your report is saved as $(Split-Path -Leaf $result.saved_to)."
+            Start-Process -FilePath "explorer.exe" -ArgumentList "/select,`"$($result.saved_to)`""
+        }
+        else {
+            $state.Status.Text = "Not sent. Your text is still here; please try again."
+        }
+        Write-TrayLog "Report: not sent ($($state.Status.Text))" -Level "WARN"
+    }
+}
+
+function Show-ReportProblemPanel {
+    <#
+    .SYNOPSIS
+    One text box for a bug report in the user's own words; the backend adds the
+    scrubbed hardware details and tray log and sends it.
+
+    .PARAMETER Opacity
+    Window opacity; the preview tool renders it at 0 so nothing flashes.
+    #>
+    param([double]$Opacity = 1.0)
+
+    if ($script:ReportPanelForm -and -not $script:ReportPanelForm.IsDisposed) {
+        $script:ReportPanelForm.BringToFront()
+        $script:ReportPanelForm.Activate()
+        return
+    }
+
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = "Report a problem - computa"
+    $form.ClientSize = New-Object System.Drawing.Size(460, 318)
+    $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
+    $form.MaximizeBox = $false
+    $form.MinimizeBox = $false
+    $form.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+    $form.BackColor = $script:Colors.Background
+    $form.ForeColor = $script:Colors.Text
+    $form.Font = $script:FontNormal
+    $form.TopMost = $true
+    $form.Opacity = $Opacity
+
+    $title = New-Object System.Windows.Forms.Label
+    $title.Text = "What went wrong?"
+    $title.Location = New-Object System.Drawing.Point(14, 12)
+    $title.Size = New-Object System.Drawing.Size(432, 26)
+    $title.Font = $script:FontHero
+    $form.Controls.Add($title)
+
+    $hint = New-Object System.Windows.Forms.Label
+    $hint.Text = "A sentence is enough. Say it however you like."
+    $hint.Location = New-Object System.Drawing.Point(16, 40)
+    $hint.Size = New-Object System.Drawing.Size(430, 18)
+    $hint.ForeColor = $script:Colors.TextDim
+    $form.Controls.Add($hint)
+
+    $box = New-Object System.Windows.Forms.TextBox
+    $box.Multiline = $true
+    $box.MaxLength = 1500
+    $box.Location = New-Object System.Drawing.Point(16, 64)
+    $box.Size = New-Object System.Drawing.Size(428, 130)
+    $box.BackColor = $script:Colors.BackgroundDark
+    $box.ForeColor = $script:Colors.Text
+    $box.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
+    $form.Controls.Add($box)
+
+    $note = New-Object System.Windows.Forms.Label
+    $note.Text = "Also sends your PC's hardware and computa's recent log, with your Windows user name removed."
+    $note.Location = New-Object System.Drawing.Point(16, 200)
+    $note.Size = New-Object System.Drawing.Size(430, 34)
+    $note.ForeColor = $script:Colors.TextDim
+    $form.Controls.Add($note)
+
+    $preview = New-Object System.Windows.Forms.LinkLabel
+    $preview.Text = "See the details"
+    $preview.Location = New-Object System.Drawing.Point(16, 283)
+    $preview.AutoSize = $true
+    $preview.LinkColor = $script:Colors.AccentBlue
+    $preview.Add_LinkClicked({ Start-ReportBackend -Mode "preview" })
+    $form.Controls.Add($preview)
+
+    $status = New-Object System.Windows.Forms.Label
+    $status.Location = New-Object System.Drawing.Point(16, 236)
+    $status.Size = New-Object System.Drawing.Size(430, 36)
+    $form.Controls.Add($status)
+
+    $send = New-Object System.Windows.Forms.Button
+    $send.Text = "Send"
+    $send.Location = New-Object System.Drawing.Point(344, 275)
+    $send.Size = New-Object System.Drawing.Size(100, 30)
+    $send.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $send.BackColor = $script:Colors.AccentBlue
+    $send.ForeColor = $script:Colors.BackgroundDark
+    $send.Add_Click({
+        if (-not $script:ReportPanelState.Input.Text.Trim()) {
+            $script:ReportPanelState.Status.ForeColor = $script:Colors.AccentAmber
+            $script:ReportPanelState.Status.Text = "Type what went wrong first."
+            return
+        }
+        Start-ReportBackend -Mode "send"
+    })
+    $form.Controls.Add($send)
+
+    $close = New-Object System.Windows.Forms.Button
+    $close.Text = "Close"
+    $close.Location = New-Object System.Drawing.Point(236, 275)
+    $close.Size = New-Object System.Drawing.Size(100, 30)
+    $close.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $close.ForeColor = $script:Colors.TextDim
+    $close.Add_Click({ $script:ReportPanelForm.Close() })
+    $form.Controls.Add($close)
+
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 400
+    $timer.Add_Tick({ Complete-ReportBackend })
+    $form.Add_FormClosed({ $script:ReportPanelState.Timer.Stop() })
+
+    $script:ReportPanelForm = $form
+    $script:ReportPanelState = @{
+        Input = $box; Status = $status; Send = $send; Preview = $preview; Timer = $timer
+        Proc = $null; Mode = ""; OutFile = ""; ErrFile = ""; MessageFile = ""
+    }
+    $form.Show()
+    $box.Focus() | Out-Null
+}
