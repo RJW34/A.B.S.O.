@@ -586,6 +586,10 @@ def deploy_local_runtime(install_dir: Path | None = None) -> dict[str, object]:
     if tray_source.exists():
         for path in _iter_tray_runtime_files(tray_source):
             tray_files += 1
+            # The installed cache lists the user's own YAML profiles; the shipped
+            # one would drop them from the menu (installer.iss does the same).
+            if path.name == "profile-catalog-cache.json" and (tray_target / path.name).exists():
+                continue
             if _copy_file_if_changed(path, tray_target / path.name):
                 tray_updated_files += 1
         for path, relative in _iter_tray_theme_files(tray_source):
