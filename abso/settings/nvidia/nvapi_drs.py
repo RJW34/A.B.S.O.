@@ -1242,9 +1242,14 @@ class DRSProfileManager:
     def low_latency_native_settings(cls, value: Any) -> dict[str, int | None]:
         """Expand a mode into scheduling state, queue depth, and the UI mirror.
 
-        NVIDIA's PRERENDERLIMIT is a frame count, not an off/on/ultra enum.
-        Inspector's reference defines ULL separately (0x10835000) and advises
-        one pre-rendered frame for Ultra. 0x0005F543 is only the CPL mirror.
+        Measured 2026-12-18 by setting each mode in the NVIDIA App for a
+        throwaway program entry and exporting the driver profiles with NPI:
+        Off = (mirror 0, queue 0, ULL 0), On = (1, 1, 0), Ultra = (2, 1, 1).
+        The mirror (0x0005F543) and ULL (0x10835000) are private: NvAPI
+        SetSetting refuses both (SETTING_NOT_FOUND), and NPI imports are
+        disabled because they wipe every profile, so only the NVIDIA App can
+        write them. The queue depth (PRERENDERLIMIT) is public and is the one
+        part computa can set itself.
         https://github.com/Orbmu2k/nvidiaProfileInspector/blob/master/nvidiaProfileInspector/CustomSettingNames.xml
         """
         if value is None or str(value).lower() == "default":
@@ -1277,9 +1282,11 @@ class DRSProfileManager:
             "expected_label": label,
             "satisfied": None,
             "instruction": (
-                f"Confirm Low Latency Mode is {label} for this game in NVIDIA App "
-                "or NVIDIA Control Panel. Driver queue-depth readback alone "
-                "cannot confirm Ultra Low Latency state."
+                f"computa sets the driver's pre-rendered frame queue itself, but "
+                f"only the NVIDIA App can write the rest of Low Latency Mode ({label}). Open NVIDIA App > "
+                "Graphics > Program Settings, pick this game's entry and set Low Latency Mode to "
+                f"{label}. It only affects DirectX 11 and older games; Vulkan and Direct3D 12 games "
+                "ignore it."
             ),
         }
 

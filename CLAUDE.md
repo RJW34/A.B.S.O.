@@ -46,7 +46,7 @@ no-sync, G-SYNC, and capture-safe (streaming) variants where supported. User
 YAML profiles load from `%USERPROFILE%\.abso\profiles\` through
 `abso/profiles/yaml_loader.py`. A YAML profile can add a per-game config handler its
 base lacks by naming it under `settings` (`_YAML_OPT_IN_HANDLERS`: today
-`MeleeUnlockedConfigHandler` and `BrawlOnlineConfigHandler`). The owner's Melee
+`MeleeUnlockedConfigHandler`, `BrawlOnlineConfigHandler` and `EmissaryConfigHandler`). The owner's Melee
 Unlocked and Brawl Online (Project+ netplay) profiles are kept in
 `docs/examples/user-profiles/`.
 
@@ -163,8 +163,9 @@ abso/
 │   │   pagefile.py / defender_exclusions.py / debloat.py / amd.py ...
 │   ├── <game>_config.py    # Per-game config handlers (ow2, rivals2, fortnite, d4, ...)
 │   ├── brawl_online_config.py # Brawl Online's bundled Dolphin ini files (YAML opt-in)
+│   ├── emissary_config.py  # Emissary (Project+ online engine) Config.toml: vsync, display mode (YAML opt-in)
 │   ├── melee_unlocked_config.py # Melee Unlocked port-settings.ini fps line (YAML opt-in)
-│   └── ...                 # ~45 modules; 46 HandlerEntry rows in handler_registry.py
+│   └── ...                 # ~45 modules; 47 HandlerEntry rows in handler_registry.py
 ├── tray/
 │   ├── ABSO-Tray.ps1       # System tray app (PowerShell 5.1 WinForms, ~12k lines)
 │   ├── ABSO-Tray.vbs       # Hidden launcher (wscript -> powershell -ExecutionPolicy Bypass)

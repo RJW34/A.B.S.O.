@@ -8,7 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-18
+
+### Added
+- Emissary, the Project+ online engine inside Brawl Online, is now covered by
+  the Brawl Online example profiles: `WiiCompiled.exe` shares the Dolphin
+  driver profile and a new `EmissaryConfigHandler` sets its `Config.toml`
+  vsync and display mode (refused while the game runs).
+
 ### Changed
+- The Brawl Online example profiles no longer ask for Low Latency Mode: Emissary
+  draws with Vulkan or Direct3D 12, which ignore it. The manual-step text for
+  other profiles now says which part computa writes and which only the NVIDIA
+  App can.
 - The tray's Actions and Settings lists use slightly larger text.
 - A Smash Ultimate profile for OpenSmash (`ssbu-opensmash`) has its own icon in
   the tray's lists.

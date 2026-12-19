@@ -41,6 +41,7 @@ from abso.profiles.profile_bases import (
     merged_handler_settings,
 )
 from abso.settings.brawl_online_config import BrawlOnlineConfigHandler
+from abso.settings.emissary_config import EmissaryConfigHandler
 from abso.settings.melee_unlocked_config import MeleeUnlockedConfigHandler
 from abso.settings.registry import WIN32_PRIORITY_GAMING_ONLINE
 
@@ -140,6 +141,7 @@ _KNOWN_HANDLER_NAMES: frozenset[str] = frozenset(
         "ObsSettingsHandler",
         "MeleeUnlockedConfigHandler",
         "BrawlOnlineConfigHandler",
+        "EmissaryConfigHandler",
     }
 )
 
@@ -148,6 +150,7 @@ _KNOWN_HANDLER_NAMES: frozenset[str] = frozenset(
 _YAML_OPT_IN_HANDLERS: dict[str, type[SettingsHandler]] = {
     "MeleeUnlockedConfigHandler": MeleeUnlockedConfigHandler,
     "BrawlOnlineConfigHandler": BrawlOnlineConfigHandler,
+    "EmissaryConfigHandler": EmissaryConfigHandler,
 }
 
 

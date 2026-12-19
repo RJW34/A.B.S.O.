@@ -74,6 +74,7 @@ def _all_entries() -> list[HandlerEntry]:
     from abso.settings.diagnostics import DiagnosticsSettingsHandler
     from abso.settings.display_range import DisplayColorRangeHandler
     from abso.settings.dolphin import DolphinConfigHandler
+    from abso.settings.emissary_config import EmissaryConfigHandler
     from abso.settings.fortnite_config import FortniteConfigHandler
     from abso.settings.game_dvr import GameDvrHandler
     from abso.settings.graphics import GraphicsSettingsHandler
@@ -231,6 +232,14 @@ def _all_entries() -> list[HandlerEntry]:
             "because it rewrites its ini files on exit.",
         ),
         HandlerEntry(DolphinConfigHandler, audit=False, backup=True, native_game_config=True),
+        HandlerEntry(
+            EmissaryConfigHandler,
+            audit=False,
+            backup=True,
+            native_game_config=True,
+            notes="Emissary's Config.toml (vsync and display mode only); apply and restore refuse "
+            "while WiiCompiled.exe runs because it rewrites the file on exit.",
+        ),
         HandlerEntry(FortniteConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(MarvelRivalsConfigHandler, audit=False, backup=True, native_game_config=True),
         HandlerEntry(

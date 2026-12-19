@@ -9,6 +9,7 @@ import pytest
 from abso.core import proc_actions
 from abso.profiles.yaml_loader import YAMLProfileLoader
 from abso.settings.brawl_online_config import BrawlOnlineConfigHandler
+from abso.settings.emissary_config import EmissaryConfigHandler
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "examples" / "user-profiles"
 
@@ -123,9 +124,21 @@ def test_example_profiles_load_with_handler_and_lane_settings(profile_id: str, v
     keys = profile.get_settings("BrawlOnlineConfigHandler")
     assert set(keys) <= set(BrawlOnlineConfigHandler.GFX_KEY_MAP) | set(BrawlOnlineConfigHandler.DOLPHIN_KEY_MAP)
     assert keys["vsync"] == "False"
-    assert profile.nvidia_binding_executables == ["Dolphin.exe"]
+    assert profile.nvidia_binding_executables == ["Dolphin.exe", "WiiCompiled.exe"]
     # NVIDIA's predefined "Dolphin" profile owns Dolphin.exe; any other name fails the apply.
     assert profile.get_settings("NvidiaSettingsHandler")["profile_name"] == "Dolphin"
+
+
+@pytest.mark.parametrize("profile_id", ["brawl-online-nosync", "brawl-online-gsync", "brawl-online-gsync-hdr-capture"])
+def test_every_lane_covers_emissary(profile_id: str) -> None:
+    """Emissary (WiiCompiled.exe) is its own program: same driver profile, its own Config.toml, no Low Latency."""
+    profile = YAMLProfileLoader().load_directory(EXAMPLES)[profile_id].profile_class()
+
+    assert any(isinstance(h, EmissaryConfigHandler) for h in profile.get_handlers())
+    assert profile.get_settings("EmissaryConfigHandler") == {"vsync": "auto", "display_mode": "borderless"}
+    assert "WiiCompiled.exe" in profile.nvidia_binding_executables
+    assert "low_latency_mode" not in profile.get_settings("NvidiaSettingsHandler")
+    assert profile.get_settings("RegistrySettingsHandler")["fullscreen_optimizations"]["WiiCompiled.exe"] is False
 
 
 def test_example_streaming_profile_keeps_capture_tools_alive() -> None:

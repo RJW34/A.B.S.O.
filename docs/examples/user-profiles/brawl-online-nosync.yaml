@@ -34,6 +34,7 @@ description: "Brawl Online (Project+ netplay) with V-SYNC and VRR off for the lo
 optimization_target: "minimum_latency"
 executable_hints:
   - "Dolphin.exe"
+  - "WiiCompiled.exe"
 
 base: "emulator"
 
@@ -46,13 +47,15 @@ metadata:
   nvidia_profile_name: "Dolphin"
   nvidia_binding_executables:
     - "Dolphin.exe"
+    - "WiiCompiled.exe"
 
 settings:
   WindowsSettingsHandler:
     max_refresh_rate: true
   NvidiaSettingsHandler:
     profile_name: "Dolphin"
-    low_latency_mode: "on"
+    # No low_latency_mode: Emissary draws with Vulkan or Direct3D 12, which ignore the
+    # driver setting, and computa can only write half of it (see low_latency_native_settings).
     vsync: "off"
     vsync_tear_control: "disable"
     vrr_app_override: "force_off"
@@ -65,6 +68,7 @@ settings:
   RegistrySettingsHandler:
     fullscreen_optimizations:
       Dolphin.exe: false
+      WiiCompiled.exe: false
   BrawlOnlineConfigHandler:
     vsync: "False"
     backend_multithreading: "False"
@@ -75,6 +79,9 @@ settings:
     enable_gpu_texture_decoding: "True"
     shader_compilation_mode: "2"
     borderless_fullscreen: "False"
+  EmissaryConfigHandler:
+    vsync: "auto"
+    display_mode: "borderless"
 
 tray_category: "Fighting"
 tray_subtitle: "No Sync | Tears"
