@@ -77,7 +77,8 @@ def test_profile_config_handlers_are_backup_only():
 def test_native_game_config_scope_is_explicit_and_keeps_complete_backups():
     """Profile-switch preservation must not accidentally include system handlers."""
     expected = {
-        "BrawlOnlineConfigHandler", "Diablo4ConfigHandler", "DolphinConfigHandler", "FortniteConfigHandler",
+        "BrawlOnlineConfigHandler", "Diablo4ConfigHandler", "DolphinConfigHandler", "EmissaryConfigHandler",
+        "FortniteConfigHandler",
         "MarvelRivalsConfigHandler", "MeleeUnlockedConfigHandler", "OW2ConfigHandler",
         "Rivals2ConfigHandler",
     }

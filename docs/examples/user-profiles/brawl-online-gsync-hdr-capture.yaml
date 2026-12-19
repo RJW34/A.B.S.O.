@@ -4,9 +4,12 @@
 # BrawlOnlineConfigHandler writes. Written 2026-12-16.
 #
 # is_capture_safe keeps OBS, Medal, RTSS and the overlays alive when the game
-# launches; the other two Brawl lanes close them. Presentation follows the
-# built-in Slippi G-SYNC HDR Streaming lane: borderless windowed VRR with
-# Dolphin's VSync on, game CPU / I/O priority left at Normal, and Dolphin's SDR
+# launches; the other two Brawl lanes close them. It covers both Project+ engines:
+# Brawl Online's Dolphin, and Emissary (WiiCompiled.exe, added 2026-12-16), which
+# keeps its own settings in netplay\emissary-recomp\UserData\Config.toml (F10 in
+# game) and up to 240 fps, so never add a frame cap here. Presentation follows the
+# built-in Slippi G-SYNC HDR Streaming lane: borderless windowed VRR
+# with driver V-SYNC on and Dolphin's own VSync off, game CPU / I/O priority left at Normal, and Dolphin's SDR
 # picture composed through Windows HDR so the desktop stays in HDR.
 
 profile_id: "brawl-online-gsync-hdr-capture"
@@ -15,6 +18,7 @@ description: "Brawl Online (Project+ netplay) with borderless G-SYNC in Windows 
 optimization_target: "minimum_latency"
 executable_hints:
   - "Dolphin.exe"
+  - "WiiCompiled.exe"
 
 base: "emulator"
 
@@ -25,10 +29,12 @@ metadata:
   is_sdr_only: false
   graphics_api: unknown
   # The driver already assigns Dolphin.exe to its own "Dolphin" profile, so
-  # binding it to a profile of our own fails the whole apply.
+  # binding it to a profile of our own fails the whole apply. WiiCompiled.exe
+  # joins that profile so both engines get the same driver settings.
   nvidia_profile_name: "Dolphin"
   nvidia_binding_executables:
     - "Dolphin.exe"
+    - "WiiCompiled.exe"
 
 settings:
   WindowsSettingsHandler:
@@ -41,7 +47,8 @@ settings:
     sdr_white_level_nits: 200
   NvidiaSettingsHandler:
     profile_name: "Dolphin"
-    low_latency_mode: "on"
+    # No low_latency_mode: Emissary draws with Vulkan or Direct3D 12, which ignore the
+    # driver setting, and computa can only write half of it (see low_latency_native_settings).
     vsync: "on"
     vsync_tear_control: "disable"
     vrr_app_override: "allow"
@@ -57,13 +64,14 @@ settings:
   RegistrySettingsHandler:
     fullscreen_optimizations:
       Dolphin.exe: false
+      WiiCompiled.exe: false
   ProcessPriorityHandler:
     cpu_priority: 2
     io_priority: 2
   ColorProfileSettingsHandler:
     icc_profile: "native"
   BrawlOnlineConfigHandler:
-    vsync: "True"
+    vsync: "False"
     backend_multithreading: "False"
     sync_gpu: "False"
     rush_frame_presentation: "True"
@@ -72,6 +80,9 @@ settings:
     enable_gpu_texture_decoding: "True"
     shader_compilation_mode: "2"
     borderless_fullscreen: "True"
+  EmissaryConfigHandler:
+    vsync: "auto"
+    display_mode: "borderless"
 
 tray_category: "Fighting"
 tray_subtitle: "HDR Streaming | Borderless VRR | Keeps OBS"
@@ -82,10 +93,14 @@ tray_rank: 124
 sync_mode: "on"
 
 in_game_settings:
+  - category: "Emissary > F10 > Graphics"
+    setting: "Frame rate / Frame interpolation / V-Sync"
+    value: "240 FPS / Predict / Auto (set in game, not by computa)"
+    reason: "240 stays under the 300 Hz G-SYNC ceiling; the game itself still runs at 60"
   - category: "Dolphin Graphics > General"
     setting: "V-Sync"
-    value: "On (written by computa)"
-    reason: "Supplies the windowed presentation path on the borderless streaming lane"
+    value: "Off (written by computa)"
+    reason: "G-SYNC already shows 60 fps tear-free on a 300 Hz screen"
   - category: "Dolphin Graphics > General"
     setting: "Fullscreen"
     value: "Borderless Fullscreen on (written by computa)"
