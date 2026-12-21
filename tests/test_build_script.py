@@ -150,6 +150,13 @@ def test_deploy_local_runtime_copies_profile_cache_and_removes_legacy_sidecar_co
     assert result["tray_updated_count"] == 1
     assert result["tray_removed_count"] == 4
 
+    # A second deploy keeps the list the tray has since rebuilt with user profiles.
+    installed_cache = installed_tray / "profile-catalog-cache.json"
+    installed_cache.write_text('{"profiles":["mine"]}', encoding="utf-8")
+    result = build.deploy_local_runtime(install_dir=install)
+    assert installed_cache.read_text(encoding="utf-8") == '{"profiles":["mine"]}'
+    assert result["tray_updated_count"] == 0
+
 
 def test_deploy_local_runtime_skips_identical_backend_executable(tmp_path, monkeypatch):
     """Deploy should not create backend backups when the installed backend is current."""
